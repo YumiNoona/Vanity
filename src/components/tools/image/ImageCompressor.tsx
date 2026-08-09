@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react"
+import React, { useState } from "react"
 import { ToolLayout, ToolUploadLayout } from "@/components/layout/ToolLayout"
 import { DropZone } from "@/components/shared/DropZone"
 import { Download, Minimize2, Loader2, Info, Layers, Gauge, Image as ImageIcon, Trash2, CheckCircle } from "lucide-react"
@@ -26,6 +26,16 @@ export function ImageCompressor() {
 
   // Settings
   const [targetSizeKB, setTargetSizeKB] = useState(100)
+  const [customTarget, setCustomTarget] = useState(false)
+
+  const updateTargetSize = (size: number, custom: boolean) => {
+    setTargetSizeKB(Math.max(5, Math.min(5000, size)))
+    setCustomTarget(custom)
+    if (activeTab === "bulk") {
+      setBulkResults([])
+      setBulkProgress(0)
+    }
+  }
 
   const loadImageFromFile = (input: File) =>
     new Promise<HTMLImageElement>((resolve, reject) => {
@@ -44,35 +54,63 @@ export function ImageCompressor() {
 
   const runIterativeCompress = async (file: File, targetKB: number) => {
     const targetBytes = targetKB * 1024
-    const MAX_ITERS = 8
     const img = await loadImageFromFile(file)
+    let scale = Math.min(1, Math.max(0.08, Math.sqrt(targetBytes / file.size) * 1.35))
+    let bestUnderTarget: Blob | null = null
+    let smallestBlob: Blob | null = null
 
-    let scale = 1.0
-    let quality = 0.85
-    let iteration = 0
-    let lastBlob: Blob | null = null
+    const encode = (canvas: HTMLCanvasElement, quality: number) => new Promise<Blob>((resolve, reject) => {
+      canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error("Image encoding failed")), "image/jpeg", quality)
+    })
 
-    while (iteration++ < MAX_ITERS) {
+    for (let sizePass = 0; sizePass < 12; sizePass += 1) {
       const canvas = document.createElement("canvas")
-      canvas.width = img.width * scale
-      canvas.height = img.height * scale
-      const ctx = canvas.getContext("2d")!
+      canvas.width = Math.max(1, Math.round(img.naturalWidth * scale))
+      canvas.height = Math.max(1, Math.round(img.naturalHeight * scale))
+      const ctx = canvas.getContext("2d")
+      if (!ctx) throw new Error("Image compression is unavailable in this browser")
+      ctx.imageSmoothingEnabled = true
       ctx.imageSmoothingQuality = "high"
       ctx.drawImage(img, 0, 0, canvas.width, canvas.height)
 
-      const blob = await new Promise<Blob>((resolve) => canvas.toBlob((b) => resolve(b!), "image/jpeg", quality))
-      lastBlob = blob
+      let low = 0.04
+      let high = 0.95
+      for (let qualityPass = 0; qualityPass < 9; qualityPass += 1) {
+        const quality = (low + high) / 2
+        const blob = await encode(canvas, quality)
+        if (!smallestBlob || blob.size < smallestBlob.size) smallestBlob = blob
+        if (blob.size <= targetBytes) {
+          if (!bestUnderTarget || blob.size > bestUnderTarget.size) bestUnderTarget = blob
+          low = quality
+        } else {
+          high = quality
+        }
+      }
 
-      // Cleanup canvas memory
       canvas.width = 0
       canvas.height = 0
-
-      if (blob.size <= targetBytes) break
-
-      if (quality > 0.4) quality -= 0.15
-      else scale -= 0.15
+      if (bestUnderTarget && bestUnderTarget.size >= targetBytes * 0.88) break
+      scale *= 0.78
+      if (Math.round(img.naturalWidth * scale) < 48 || Math.round(img.naturalHeight * scale) < 48) break
     }
-    return lastBlob!
+    if (!bestUnderTarget && smallestBlob && smallestBlob.size > targetBytes) {
+      throw new Error(`Could not reach ${targetKB} KB without making the image unusably small`)
+    }
+    return bestUnderTarget || smallestBlob!
+  }
+
+  const compressSingle = async (input: File) => {
+    setIsProcessing(true)
+    try {
+      const compressed = await runIterativeCompress(input, targetSizeKB)
+      setResultBlob(compressed)
+      setResultUrl(compressed)
+      toast.success(`Compressed to ${(compressed.size / 1024).toFixed(1)} KB`)
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Compression failed")
+    } finally {
+      setIsProcessing(false)
+    }
   }
 
   const handleFiles = async (files: File[]) => {
@@ -88,17 +126,7 @@ export function ImageCompressor() {
 
     const uploadedFile = files[0]
     setFile(uploadedFile)
-    setIsProcessing(true)
-    try {
-      const compressed = await runIterativeCompress(uploadedFile, targetSizeKB)
-      setResultBlob(compressed)
-      setResultUrl(compressed)
-      toast.success("Image compressed!")
-    } catch (error) {
-      toast.error("Compression failed")
-    } finally {
-      setIsProcessing(false)
-    }
+    await compressSingle(uploadedFile)
   }
 
   const processBulk = async () => {
@@ -163,10 +191,28 @@ export function ImageCompressor() {
     </div>
   )
 
+  const renderTargetSelector = () => (
+    <div className="mb-8 space-y-3">
+      <p className="text-center text-xs font-bold uppercase tracking-widest text-muted-foreground">Target file size</p>
+      <div className="flex flex-wrap justify-center gap-2">
+        {[10, 20, 50, 100].map(size => (
+          <button key={size} type="button" onClick={() => updateTargetSize(size, false)} className={cn("px-4 py-2 rounded-full border text-sm font-bold transition-colors", !customTarget && targetSizeKB === size ? "bg-primary text-primary-foreground border-primary" : "bg-white/5 border-white/10 hover:bg-white/10")}>{size} KB</button>
+        ))}
+        <button type="button" onClick={() => updateTargetSize(targetSizeKB, true)} className={cn("px-4 py-2 rounded-full border text-sm font-bold transition-colors", customTarget ? "bg-primary text-primary-foreground border-primary" : "bg-white/5 border-white/10 hover:bg-white/10")}>Custom</button>
+      </div>
+      {customTarget && (
+        <div className="flex justify-center">
+          <label className="flex items-center gap-3 text-sm"><span>Size</span><input aria-label="Custom target size" type="number" min="5" max="5000" value={targetSizeKB} onChange={event => updateTargetSize(Number(event.target.value) || 5, true)} className="w-28 rounded-lg border border-white/10 bg-black/30 px-3 py-2" /><span>KB</span></label>
+        </div>
+      )}
+    </div>
+  )
+
   if (activeTab === "single" && !file) {
     return (
       <ToolUploadLayout title="Image Compressor" description="Reduce file size while maintaining visual integrity via iterative smart encoding." icon={Minimize2}>
         {renderTabSwitcher()}
+        {renderTargetSelector()}
         <DropZone onDrop={handleFiles} label="Drop image to compress" />
       </ToolUploadLayout>
     )
@@ -188,8 +234,6 @@ export function ImageCompressor() {
       icon={activeTab === "single" ? Minimize2 : Layers}
       centered={true}
       maxWidth="max-w-6xl"
-      onBack={handleBack}
-      backLabel="Make New"
     >
       {activeTab === "single" ? (
         <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4">
@@ -204,6 +248,8 @@ export function ImageCompressor() {
               </div>
             </div>
           </div>
+          {renderTargetSelector()}
+          {resultUrl && !isProcessing && <div className="flex justify-center"><button type="button" onClick={() => file && compressSingle(file)} className="px-5 py-2 rounded-full border border-primary/30 bg-primary/10 text-primary font-bold hover:bg-primary/20">Apply target</button></div>}
 
           <div className="glass-panel p-8 rounded-3xl border border-white/5 bg-black/20 flex flex-col items-center justify-center min-h-[400px]">
             {isProcessing ? (
@@ -256,10 +302,7 @@ export function ImageCompressor() {
                 <Gauge className="w-4 h-4" /> Global Rules
               </div>
               <div className="space-y-6">
-                <div className="space-y-4">
-                  <div className="flex items-center justify-between"><label className="text-[10px] font-bold text-muted-foreground uppercase">Target Size</label><span className="font-mono text-cyan-400 font-bold">{targetSizeKB} KB</span></div>
-                  <input type="range" min="10" max="2000" step="10" value={targetSizeKB} onChange={(e) => setTargetSizeKB(Number(e.target.value))} className="w-full accent-cyan-500" />
-                </div>
+                {renderTargetSelector()}
               </div>
               <div className="pt-4">
                 {bulkResults.length > 0 && bulkResults.length === bulkFiles.length ? (

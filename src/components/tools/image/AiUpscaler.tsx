@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect } from "react"
 import { DropZone } from "@/components/shared/DropZone"
-import { Download, Maximize2, Sparkles } from "lucide-react"
+import { Download, Maximize2 } from "lucide-react"
 import { ToolLayout, ToolUploadLayout } from "@/components/layout/ToolLayout"
 import { PillToggle } from "@/components/shared/PillToggle"
 import { usePremium } from "@/hooks/usePremium"
@@ -19,9 +19,14 @@ export function AiUpscaler() {
   const [originalDims, setOriginalDims] = useState<{ w: number; h: number } | null>(null)
   const isMountedRef = useRef(true)
   const jobIdRef = useRef(0)
+  const workerRef = useRef<Worker | null>(null)
 
   useEffect(() => {
-    return () => { isMountedRef.current = false }
+    isMountedRef.current = true
+    return () => {
+      isMountedRef.current = false
+      workerRef.current?.terminate()
+    }
   }, [])
 
   const handleProcess = async (files: File[]) => {
@@ -37,89 +42,53 @@ export function AiUpscaler() {
     const jobId = ++jobIdRef.current
 
     try {
-      // Load image from File directly
-      const localUrl = URL.createObjectURL(uploadedFile)
-      const img = await new Promise<HTMLImageElement>((resolve, reject) => {
-        const el = new Image()
-        el.onload = () => resolve(el)
-        el.onerror = () => reject(new Error("Failed to load image"))
-        el.src = localUrl
-      })
-      URL.revokeObjectURL(localUrl)
+      const bitmap = await createImageBitmap(uploadedFile)
 
       if (jobId !== jobIdRef.current || !isMountedRef.current) return
 
-      const srcW = img.naturalWidth
-      const srcH = img.naturalHeight
+      const srcW = bitmap.width
+      const srcH = bitmap.height
       setOriginalDims({ w: srcW, h: srcH })
-
-      // Draw source to canvas to get pixel data
-      const srcCanvas = document.createElement("canvas")
-      srcCanvas.width = srcW
-      srcCanvas.height = srcH
-      const srcCtx = srcCanvas.getContext("2d", { willReadFrequently: true })!
-      srcCtx.drawImage(img, 0, 0)
-      const srcData = srcCtx.getImageData(0, 0, srcW, srcH)
-
-      setProgress(5)
 
       const dstW = srcW * scale
       const dstH = srcH * scale
+      if (dstW * dstH > 50_000_000) {
+        bitmap.close()
+        throw new Error("The selected scale would exceed the safe 50 megapixel output limit")
+      }
+      setProgress(20)
 
-      // Run Lanczos in a Web Worker so UI stays responsive
-      const resultDataArray = await new Promise<Uint8ClampedArray>((resolve, reject) => {
+      const blob = await new Promise<Blob>((resolve, reject) => {
         const worker = new Worker(new URL("@/workers/upscale.worker.ts", import.meta.url), { type: 'module' });
+        workerRef.current = worker
+        const timeout = window.setTimeout(() => {
+          worker.terminate()
+          workerRef.current = null
+          reject(new Error("Upscaling timed out. Try a smaller image or lower scale."))
+        }, 90_000)
         
         worker.onmessage = (e) => {
-          if (e.data.type === 'progress') {
-             if (jobId === jobIdRef.current && isMountedRef.current) {
-                setProgress(5 + Math.round(e.data.progress * 0.9))
-             }
-          } else if (e.data.type === 'done') {
-             worker.terminate()
-             resolve(e.data.data)
+          window.clearTimeout(timeout)
+          worker.terminate()
+          workerRef.current = null
+          if (e.data.type === 'done') {
+             resolve(e.data.blob)
+          } else {
+             reject(new Error(e.data.message || "Upscaling failed"))
           }
         }
         
         worker.onerror = (err) => {
+          window.clearTimeout(timeout)
           worker.terminate()
+          workerRef.current = null
           reject(err)
         }
-        
-        worker.postMessage({
-          srcData: srcData.data,
-          srcW,
-          srcH,
-          dstW,
-          dstH
-        }, [srcData.data.buffer] as any)
+        setProgress(60)
+        worker.postMessage({ bitmap, dstW, dstH }, [bitmap])
       })
 
       if (jobId !== jobIdRef.current || !isMountedRef.current) return
-
-      const resultData = new ImageData(resultDataArray as any, dstW, dstH)
-
-      // Write result to output canvas
-      const outCanvas = document.createElement("canvas")
-      outCanvas.width = dstW
-      outCanvas.height = dstH
-      const outCtx = outCanvas.getContext("2d")!
-      outCtx.putImageData(resultData, 0, 0)
-
-      setProgress(97)
-
-      const blob = await new Promise<Blob>((resolve, reject) => {
-        outCanvas.toBlob(
-          (b) => b ? resolve(b) : reject(new Error("Canvas export failed")),
-          "image/png"
-        )
-      })
-
-      // Cleanup temp canvases
-      srcCanvas.width = 0
-      srcCanvas.height = 0
-      outCanvas.width = 0
-      outCanvas.height = 0
 
       if (jobId !== jobIdRef.current || !isMountedRef.current) return
 
@@ -145,6 +114,9 @@ export function AiUpscaler() {
   }
 
   const handleStartNew = () => {
+    jobIdRef.current += 1
+    workerRef.current?.terminate()
+    workerRef.current = null
     setFile(null)
     clearResultUrl()
     setResultBlob(null)
@@ -156,7 +128,7 @@ export function AiUpscaler() {
     return (
       <ToolUploadLayout
         title="Image Upscaler"
-        description="Increase resolution by 2x or 4x using high-quality Lanczos3 resampling — instant, offline, no model download."
+        description="Increase image resolution by 2× or 4× with fast, high-quality resizing."
         icon={Maximize2}
       >
         <div className="mb-8 flex justify-center">
@@ -193,9 +165,7 @@ export function AiUpscaler() {
                 </div>
                 
                 <div className="space-y-2">
-                   <h3 className="text-2xl font-bold font-syne mt-6 animate-pulse">
-                     {progress < 5 ? "Loading Image..." : progress < 95 ? `Lanczos ${scale}x Upscaling...` : "Encoding PNG..."}
-                   </h3>
+                   <h3 className="text-2xl font-bold font-syne mt-6 animate-pulse">Upscaling image…</h3>
                    <p className="text-xs text-muted-foreground uppercase tracking-[0.2em] font-medium">
                      {scale}x Scale • {originalDims ? `${originalDims.w * scale}×${originalDims.h * scale}px` : "Calculating..."}
                    </p>
@@ -208,10 +178,6 @@ export function AiUpscaler() {
                    />
                 </div>
                 
-                <div className="pt-4 flex items-center justify-center gap-2 text-[10px] text-muted-foreground bg-white/5 py-2 px-4 rounded-full border border-white/10 w-fit mx-auto">
-                   <Sparkles className="w-3 h-3 text-yellow-500" />
-                   <span>Lanczos3 Kernel • 100% Offline</span>
-                </div>
              </div>
           </div>
         )}

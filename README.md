@@ -26,9 +26,9 @@
 
 ## About
 
-Vanity is a browser-first utility suite that replaces clunky desktop software and overpriced subscription sites. 110+ tools for images, PDFs, video, text, and dev work all running on your machine. Nothing gets uploaded.
+Vanity is a browser-first utility suite that replaces clunky desktop software and overpriced subscription sites. Its curated catalog focuses on 45 high-value tools for images, PDFs, video, text, and dev work, all running on your machine. Older routes remain available for existing bookmarks while the core tools receive the reliability work.
 
-> **Your files stay yours.** Everything runs locally using Canvas, WebAssembly, Fabric.js, and browser file streams. No servers, no uploads, no tracking.
+> **Your files stay yours.** Core file processing runs locally using Canvas, WebAssembly, Fabric.js, and browser file streams. PDF password encryption and decryption use QPDF WebAssembly in a dedicated browser worker, so Vercel or GitHub Pages can host the feature without a paid worker service.
 
 ---
 
@@ -58,7 +58,6 @@ Vanity is a browser-first utility suite that replaces clunky desktop software an
 | **Remove Background** | AI-powered background removal, runs locally in your browser. |
 | **Image Upscaler** | Enhances resolution by 2x or 4x using AI super-resolution. |
 | **Image Compressor** | Compresses images without losing quality. |
-| **Crop Image** | Crops and resizes free-hand or to specific dimensions. |
 | **Object Eraser** | AI brush to erase unwanted objects, watermarks, or people. |
 | **Scan Suite** | Generates QR codes and standard barcodes. |
 | **OCR Image to Text** | Extracts text from images using AI-powered OCR. |
@@ -161,7 +160,6 @@ Vanity is a browser-first utility suite that replaces clunky desktop software an
 | **IP Lookup** | Gets geolocation, ASN, and ISP info for any IP. |
 | **SSL Checker** | Verifies SSL certificates, expiry dates, and issuers. |
 | **User Agent Parser** | Breaks down UA strings into browser, OS, device. |
-| **MIME Type Lookup** | Maps file extensions to MIME types. |
 | **Subnet Calculator** | CIDR calculations, host ranges, subnet masks. |
 | **Link Shortener** | Creates short links via public anonymizing services. |
 
@@ -172,7 +170,6 @@ Vanity is a browser-first utility suite that replaces clunky desktop software an
 | **TOTP Generator** | Generates 2FA codes locally from a secret key. |
 | **Bcrypt Hasher** | Hashes and verifies passwords using bcrypt. |
 | **RSA Key Generator** | Generates RSA public/private key pairs in PEM format. |
-| **Checksum Verifier** | Verifies file integrity via MD5, SHA-1, SHA-256. |
 
 ### Math & Science Tools
 
@@ -215,7 +212,7 @@ src/
 ├── components/
 │   ├── layout/       # ToolLayout, ToolUploadLayout, Navbar
 │   ├── shared/       # ColorPickerInput, PillToggle, DropZone
-│   ├── tools/        # 110+ tools, lazy loaded by category
+│   ├── tools/        # Curated tools, lazy loaded by category
 │   └── ui/           # shadcn/ui primitives
 ├── hooks/
 │   ├── useObjectUrl.ts

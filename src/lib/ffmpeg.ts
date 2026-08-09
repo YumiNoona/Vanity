@@ -9,7 +9,6 @@ const ST_BASE_URL = "https://unpkg.com/@ffmpeg/core@0.12.6/dist/esm"
 
 const isCrossOriginIsolated = () => {
   try {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     return typeof window !== "undefined" && Boolean((window as any).crossOriginIsolated)
   } catch {
     return false

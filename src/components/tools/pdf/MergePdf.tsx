@@ -177,16 +177,11 @@ export function MergePdf() {
     setIsMerging(false)
   }
 
-  const getDropzoneProps = () => {
-    const { getRootProps, getInputProps, isDragActive } = useDropzone({
-      onDrop: handleDrop,
-      accept: { 'application/pdf': ['.pdf'] },
-      multiple: true,
-    })
-    return { getRootProps, getInputProps, isDragActive }
-  }
-
-  const { getRootProps, getInputProps, isDragActive } = getDropzoneProps()
+  const { getRootProps, getInputProps, isDragActive } = useDropzone({
+    onDrop: handleDrop,
+    accept: { 'application/pdf': ['.pdf'] },
+    multiple: true,
+  })
 
   const sensors = useSensors(
     useSensor(MouseSensor, {

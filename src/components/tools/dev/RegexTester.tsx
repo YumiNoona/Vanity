@@ -22,7 +22,7 @@ const explainRegex = (pattern: string) => {
   const tokens = [];
   let i = 0;
   while (i < pattern.length) {
-    let char = pattern[i];
+    const char = pattern[i];
     
     if (char === '\\') {
       const next = pattern[i + 1];

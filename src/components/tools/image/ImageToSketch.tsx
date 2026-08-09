@@ -80,7 +80,7 @@ function colorDodgeAndCompose(
   for (let i = 0; i < base.length; i++) {
     const b = base[i]
     const inv = 255 - blur[i]
-    let dodgeVal = inv < 1 ? 255 : Math.min(255, (b * 255) / inv)
+    const dodgeVal = inv < 1 ? 255 : Math.min(255, (b * 255) / inv)
     
     // Simple inline unsharp mask & edge blend to save memory passes
     const edgeVal = maxEdge > 0 ? (edges[i] / maxEdge) * 255 * edgeStrength : 0

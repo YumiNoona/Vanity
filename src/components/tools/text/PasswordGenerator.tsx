@@ -74,7 +74,7 @@ export function PasswordGenerator() {
       if (pool === 0) pool = 26
       return Math.floor(Math.log2(pool) * length)
     } else {
-      let pool = WORDS.length
+      const pool = WORDS.length
       let bits = Math.log2(pool) * wordCount
       if (includeNumber) bits += Math.log2(10)
       if (includeSymbol) bits += Math.log2(33)

@@ -50,15 +50,21 @@ export function SpriteSlicer() {
   const [fps, setFps] = useState(12)
   const [animZoom, setAnimZoom] = useState(2)
   const animIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null)
+  const framesRef = useRef<SpriteFrame[]>([])
 
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const overlayRef = useRef<HTMLCanvasElement>(null)
   const { url: zipUrl, setUrl: setZipUrl, clear: clearZipUrl } = useObjectUrl()
 
-  // Cleanup frame URLs on unmount
+  useEffect(() => {
+    framesRef.current = frames
+  }, [frames])
+
+  // Cleanup the latest frame URLs on unmount.
   useEffect(() => {
     return () => {
-      frames.forEach(f => URL.revokeObjectURL(f.url))
+      framesRef.current.forEach(f => URL.revokeObjectURL(f.url))
+      framesRef.current = []
     }
   }, [])
 

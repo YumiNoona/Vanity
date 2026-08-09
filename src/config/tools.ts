@@ -42,9 +42,8 @@ export const IMAGE_TOOLS: Tool[] = [
   { id: "remove-bg", title: "Remove Background", description: "AI-powered background removal running locally in your browser.", icon: Image, path: "/tools/image/remove-bg", isPopular: true, keywords: ["bg", "transparent", "cutout"] },
   { id: "upscale", title: "Image Upscaler", description: "Enhance resolution by 2x or 4x using actual AI super-resolution.", icon: Maximize2, path: "/tools/image/upscale", isPopular: true, keywords: ["enlarge", "resolution", "4k"] },
   { id: "image-compressor", title: "Image Compressor", description: "Compress images rapidly without losing quality.", icon: Minimize2, path: "/tools/image/compress", isPopular: true, keywords: ["shrink", "size", "kb"] },
-  { id: "crop-resize", title: "Crop Image", description: "Easily crop and resize free-hand or to specific dimensions.", icon: Crop, path: "/tools/image/crop", isPopular: true },
   { id: "object-eraser", title: "Object Eraser", description: "AI-powered brush to erase unwanted objects, watermarks, or people.", icon: Eraser, path: "/tools/image/object-eraser", isPopular: true, keywords: ["watermark", "remove", "erase", "clean", "object"] },
-  { id: "code-generator", title: "Scan Suite", description: "Generate high-res QR codes and standard barcodes for any data.", icon: QrCode, path: "/tools/image/code-generator", keywords: ["qr", "barcode", "link", "matrix"] },
+  { id: "code-generator", title: "QR Suite", description: "Generate high-res QR codes and standard barcodes for any data.", icon: QrCode, path: "/tools/image/code-generator", keywords: ["qr", "barcode", "link", "matrix"] },
   { id: "ocr", title: "OCR — Image to Text", description: "Extract text from images using AI-powered OCR.", icon: Languages, path: "/tools/image/ocr" },
   { id: "social-resizer", title: "Social Media Resizer", description: "One-click resize for Instagram, Twitter, and LinkedIn.", icon: Smartphone, path: "/tools/image/social-resizer", keywords: ["resize", "crop", "ig", "twitter"] },
   { id: "image-effects", title: "Image Effects", description: "Apply filters, adjust brightness, contrast, and more.", icon: Layers, path: "/tools/image/effects" },
@@ -147,7 +146,6 @@ export const BROWSER_TOOLS: Tool[] = [
   { id: "ip-info", title: "IP Lookup", description: "Get geolocation, ASN, and ISP info for any IP address.", icon: MapPin, path: "/tools/browser/ip", keywords: ["geo", "location", "whois"] },
   { id: "ssl-checker", title: "SSL Checker", description: "Verify SSL certificates, expiry dates, and issuers.", icon: Shield, path: "/tools/browser/ssl", keywords: ["cert", "https", "security"] },
   { id: "ua-parser", title: "User Agent Parser", description: "Break down any UA string into browser, OS, and device.", icon: MonitorSmartphone, path: "/tools/browser/ua", keywords: ["header", "detect", "client"] },
-  { id: "mime-types", title: "MIME Type Lookup", description: "Find mappings between file extensions and MIME types.", icon: FileSearch, path: "/tools/browser/mime", keywords: ["content-type", "extension", "mapping"] },
   { id: "subnet-calc", title: "Subnet Calculator", description: "CIDR network calculations, host ranges, and subnet masks.", icon: Network, path: "/tools/browser/subnet", keywords: ["cidr", "ip", "network", "mask"] },
   { id: "link-shortener", title: "Link Shortener", description: "Create clean, short links using public anonymizing services.", icon: Scissors, path: "/tools/browser/link-shortener", keywords: ["short", "tinyurl", "link", "compress"] },
 ]
@@ -156,7 +154,6 @@ export const SECURITY_TOOLS: Tool[] = [
   { id: "totp-gen", title: "TOTP Generator", description: "Generate 2FA codes locally from a secret key.", icon: KeyRound, path: "/tools/security/totp", keywords: ["2fa", "mfa", "authenticator"] },
   { id: "bcrypt-hasher", title: "Bcrypt Hasher", description: "Hash and verify passwords using the bcrypt algorithm.", icon: Fingerprint, path: "/tools/security/bcrypt", keywords: ["auth", "crypto", "salt"] },
   { id: "rsa-gen", title: "RSA Key Generator", description: "Generate RSA public/private key pairs in PEM format.", icon: KeySquare, path: "/tools/security/rsa", keywords: ["pem", "openssl", "asymmetric"] },
-  { id: "checksum-verify", title: "Checksum Verifier", description: "Verify file integrity via MD5, SHA-1, or SHA-256.", icon: FileCheck, path: "/tools/security/checksum", keywords: ["hash", "integrity", "verify"] },
 ]
 
 export const MATH_TOOLS: Tool[] = [
@@ -173,21 +170,37 @@ export const FINANCE_TOOLS: Tool[] = [
   { id: "gst-calc", title: "GST Calculator", description: "Compute tax-inclusive and tax-exclusive prices.", icon: Receipt, path: "/tools/finance/gst", keywords: ["vat", "tax", "india"] },
 ]
 
-export const CATEGORIES = [
-  { id: "ai", title: "AI Utilities", tools: AI_TOOLS, color: "emerald-500" },
-  { id: "image", title: "Image Tools", tools: IMAGE_TOOLS, color: "primary" },
-  { id: "pdf", title: "PDF Tools", tools: PDF_TOOLS, color: "accent" },
-  { id: "dev", title: "Developer Tools", tools: DEV_TOOLS, color: "blue-500" },
-  { id: "video", title: "Video & Audio", tools: VIDEO_TOOLS, color: "purple-500" },
-  { id: "text", title: "Text & Data", tools: TEXT_TOOLS, color: "green-500" },
-  { id: "browser", title: "Browser & Network", tools: BROWSER_TOOLS, color: "orange-500" },
-  { id: "security", title: "Security & Crypto", tools: SECURITY_TOOLS, color: "red-500" },
-  { id: "math", title: "Math & Science", tools: MATH_TOOLS, color: "yellow-500" },
-  { id: "finance", title: "Finance Tools", tools: FINANCE_TOOLS, color: "cyan-500" },
-]
+// Public catalog: intentionally smaller than the legacy route set. Hidden tools
+// remain routable for existing bookmarks while the product concentrates quality
+// work on this dependable, broadly useful core.
+export const PUBLIC_TOOL_IDS = new Set([
+  "ai-summarizer", "ai-alt-text", "ai-providers",
+  "format-converter", "remove-bg", "upscale", "image-compressor",
+  "code-generator", "ocr", "social-resizer", "image-privacy",
+  "merge-pdf", "split-pdf", "compress-pdf", "images-to-pdf", "pdf-exporter",
+  "pdf-password", "reorder-pdf", "pdf-watermark", "rotate-pdf", "remove-blank-pages",
+  "code-formatter", "color-picker", "base64-studio", "http-builder", "regex-tester", "json-schema",
+  "video-compressor", "video-trimmer", "audio-studio", "video-to-gif",
+  "password-generator", "markdown-preview", "text-diff", "csv-json", "table-to-md",
+  "ua-parser", "subnet-calc",
+  "totp-gen", "bcrypt-hasher",
+  "unit-converter", "percentage-calc", "aspect-ratio",
+  "finance-studio", "gst-calc",
+])
 
-export const ALL_TOOLS = [
-  ...AI_TOOLS, ...IMAGE_TOOLS, ...PDF_TOOLS, 
-  ...DEV_TOOLS, ...VIDEO_TOOLS, ...TEXT_TOOLS,
-  ...BROWSER_TOOLS, ...SECURITY_TOOLS, ...MATH_TOOLS, ...FINANCE_TOOLS
-]
+const curate = (tools: Tool[]) => tools.filter(tool => PUBLIC_TOOL_IDS.has(tool.id))
+
+export const CATEGORIES = [
+  { id: "ai", title: "AI Utilities", tools: curate(AI_TOOLS), color: "emerald-500" },
+  { id: "image", title: "Image Tools", tools: curate(IMAGE_TOOLS), color: "primary" },
+  { id: "pdf", title: "PDF Tools", tools: curate(PDF_TOOLS), color: "accent" },
+  { id: "dev", title: "Developer Tools", tools: curate(DEV_TOOLS), color: "blue-500" },
+  { id: "video", title: "Video & Audio", tools: curate(VIDEO_TOOLS), color: "purple-500" },
+  { id: "text", title: "Text & Data", tools: curate(TEXT_TOOLS), color: "green-500" },
+  { id: "browser", title: "Browser Utilities", tools: curate(BROWSER_TOOLS), color: "orange-500" },
+  { id: "security", title: "Security & Crypto", tools: curate(SECURITY_TOOLS), color: "red-500" },
+  { id: "math", title: "Everyday Calculators", tools: curate(MATH_TOOLS), color: "yellow-500" },
+  { id: "finance", title: "Finance Tools", tools: curate(FINANCE_TOOLS), color: "cyan-500" },
+].filter(category => category.tools.length > 0)
+
+export const ALL_TOOLS = CATEGORIES.flatMap(category => category.tools)

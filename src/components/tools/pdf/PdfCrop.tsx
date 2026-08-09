@@ -71,7 +71,7 @@ export function PdfCrop() {
       const deltaY_PT = (deltaY_PX / rect.height) * pageSize.height
 
       setMargins(prev => {
-        let next = { ...startData.margins }
+        const next = { ...startData.margins }
         
         if (activeInteraction === 'move') {
           // Move the entire box: shift left/right and top/bottom equally

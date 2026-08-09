@@ -27,6 +27,22 @@ export function CollageMaker() {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const fabricCanvas = useRef<any>(null)
   const unmountedRef = useRef(false)
+  const imagesRef = useRef<CollageImage[]>([])
+
+  useEffect(() => {
+    imagesRef.current = images
+  }, [images])
+
+  useEffect(() => {
+    unmountedRef.current = false
+    return () => {
+      unmountedRef.current = true
+      imagesRef.current.forEach(image => URL.revokeObjectURL(image.url))
+      imagesRef.current = []
+      fabricCanvas.current?.dispose()
+      fabricCanvas.current = null
+    }
+  }, [])
 
   // Initialize fabric when entering the editor mode
   useEffect(() => {
@@ -120,7 +136,7 @@ export function CollageMaker() {
           await addImageToCanvas(imgData, fabric, fabricModule)
        }
     }
-    setIsLoading(false)
+    if (!unmountedRef.current) setIsLoading(false)
   }
 
   const applyLayout = useCallback(() => {

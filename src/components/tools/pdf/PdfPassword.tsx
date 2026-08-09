@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react"
+import React, { useEffect, useRef, useState } from "react"
 import { DropZone } from "@/components/shared/DropZone"
 import { Download, Loader2, Lock, Unlock, FileText, ShieldCheck } from "lucide-react"
 import { ToolLayout, ToolUploadLayout } from "@/components/layout/ToolLayout"
@@ -7,10 +7,9 @@ import { toast } from "sonner"
 import { downloadBlob } from "@/lib/canvas"
 import { useObjectUrl } from "@/hooks/useObjectUrl"
 import { PillToggle } from "@/components/shared/PillToggle"
+import { processPdfWithQpdf } from "@/lib/qpdf"
 
 type Mode = "add" | "remove"
-
-const API_BASE = import.meta.env.VITE_API_URL || "http://localhost:3000"
 
 export function PdfPassword() {
   const { validateFiles } = usePremium()
@@ -19,15 +18,13 @@ export function PdfPassword() {
   const [mode, setMode] = useState<Mode>("add")
   const [isProcessing, setIsProcessing] = useState(false)
   const [progress, setProgress] = useState(0)
+  const [resultBlob, setResultBlob] = useState<Blob | null>(null)
   const { url: resultUrl, setUrl: setResultUrl, clear: clearResultUrl } = useObjectUrl()
   const [isDone, setIsDone] = useState(false)
-  const [serverOnline, setServerOnline] = useState<boolean | null>(null)
+  const processingControllerRef = useRef<AbortController | null>(null)
 
   useEffect(() => {
-    fetch(`${API_BASE}/health`)
-      .then(r => r.json())
-      .then(() => setServerOnline(true))
-      .catch(() => setServerOnline(false))
+    return () => processingControllerRef.current?.abort()
   }, [])
 
   const handleDrop = async (files: File[]) => {
@@ -41,84 +38,58 @@ export function PdfPassword() {
 
     setFile(uploadedFile)
     clearResultUrl()
+    setResultBlob(null)
     setIsDone(false)
     setProgress(0)
   }
 
-  const applyProtection = async () => {
-    if (!file || !password) return
+  const processFile = async () => {
+    if (!file || (mode === "add" && !password)) return
+    processingControllerRef.current?.abort()
+    const controller = new AbortController()
+    processingControllerRef.current = controller
     setIsProcessing(true)
-    setProgress(20)
+    setProgress(10)
 
     try {
-      const formData = new FormData()
-      formData.append("file", file)
-      formData.append("password", password)
-
-      const res = await fetch(`${API_BASE}/protect`, { method: "POST", body: formData })
-      if (!res.ok) {
-        const err = await res.json().catch(() => ({ error: "Server error" }))
-        throw new Error(err.error || "Failed to encrypt PDF")
+      const progressTimer = window.setInterval(() => {
+        setProgress(value => Math.min(value + 6, 92))
+      }, 250)
+      let blob: Blob
+      try {
+        blob = await processPdfWithQpdf(file, mode === "add" ? "encrypt" : "decrypt", password, controller.signal)
+      } finally {
+        window.clearInterval(progressTimer)
       }
-
-      const blob = await res.blob()
       setResultUrl(blob)
+      setResultBlob(blob)
       setProgress(100)
       setIsDone(true)
       setPassword("")
-      toast.success("PDF encrypted with AES-256!")
-    } catch (error: any) {
-      toast.error(error.message || "Failed to protect PDF")
+      toast.success(mode === "add" ? "PDF encrypted with AES-256!" : "PDF unlocked successfully!")
+    } catch (error) {
+      if (error instanceof DOMException && error.name === "AbortError") return
+      toast.error(error instanceof Error ? error.message : "PDF processing failed")
       setProgress(0)
     } finally {
-      setIsProcessing(false)
-    }
-  }
-
-  const removeProtection = async () => {
-    if (!file) return
-    setIsProcessing(true)
-    setProgress(20)
-
-    try {
-      const formData = new FormData()
-      formData.append("file", file)
-      if (password) formData.append("password", password)
-
-      const res = await fetch(`${API_BASE}/unlock`, { method: "POST", body: formData })
-      if (!res.ok) {
-        const err = await res.json().catch(() => ({ error: "Decryption failed" }))
-        throw new Error(err.error || "Failed to unlock PDF")
+      if (processingControllerRef.current === controller) {
+        processingControllerRef.current = null
+        setIsProcessing(false)
       }
-
-      const blob = await res.blob()
-      setResultUrl(blob)
-      setProgress(100)
-      setIsDone(true)
-      setPassword("")
-      toast.success("Password removed! PDF is now unlocked.")
-    } catch (error: any) {
-      if (error.message?.includes("password") || error.message?.includes("Wrong")) {
-        toast.error("Wrong password or unsupported encryption format")
-      } else {
-        toast.error(error.message || "Failed to unlock PDF")
-      }
-      setProgress(0)
-    } finally {
-      setIsProcessing(false)
     }
   }
 
   const handleDownload = () => {
-    if (!resultUrl) return
+    if (!resultBlob) return
     const suffix = mode === "add" ? "protected" : "unlocked"
     const baseName = file?.name.replace(/\.pdf$/i, "") || "document"
-    downloadBlob(resultUrl as any, `vanity-${suffix}-${baseName}.pdf`)
+    downloadBlob(resultBlob, `vanity-${suffix}-${baseName}.pdf`)
   }
 
   const handleBack = () => {
     setFile(null)
     clearResultUrl()
+    setResultBlob(null)
     setIsDone(false)
     setProgress(0)
     setPassword("")
@@ -138,17 +109,6 @@ export function PdfPassword() {
   if (!file) {
     return (
       <ToolUploadLayout title="PDF Passwords" description="Add or remove password protection from your PDF files using AES-256 encryption." icon={Lock}>
-        {serverOnline === false && (
-          <div className="mb-6 p-4 bg-red-500/10 border border-red-500/20 rounded-xl text-red-400 text-sm animate-in fade-in slide-in-from-top-2">
-            ⚠️ PDF Password Service is offline. Run <code className="bg-white/10 px-2 py-0.5 rounded text-white">node server/server.js</code> locally to enable encryption.
-          </div>
-        )}
-        {serverOnline === true && (
-          <div className="mb-6 p-3 bg-green-500/10 border border-green-500/20 rounded-xl text-green-400 text-xs flex items-center justify-center gap-2 animate-in fade-in">
-            <div className="w-2 h-2 rounded-full bg-green-500 animate-pulse" />
-            AES-256 Encryption Engine Online (qpdf)
-          </div>
-        )}
         <div className="mb-8">
           {renderToggle()}
         </div>
@@ -204,8 +164,8 @@ export function PdfPassword() {
             </div>
 
             <button
-              onClick={mode === "add" ? applyProtection : removeProtection}
-              disabled={(mode === "add" && !password) || isProcessing || serverOnline === false}
+              onClick={processFile}
+              disabled={(mode === "add" && !password) || isProcessing}
               className="w-full py-5 bg-primary text-primary-foreground font-black rounded-2xl flex items-center justify-center gap-3 shadow-[0_0_30px_rgba(245,158,11,0.2)] hover:scale-[1.02] active:scale-95 transition-all disabled:opacity-30 uppercase tracking-widest text-sm"
             >
               {mode === "add" ? (
@@ -216,7 +176,7 @@ export function PdfPassword() {
             </button>
 
             <p className="text-[9px] text-muted-foreground leading-relaxed uppercase tracking-widest">
-              Processing occurs on your local instance. Files are removed immediately after encryption.
+              Processing happens entirely in this browser. Your PDF and password are never uploaded.
             </p>
           </div>
         )}

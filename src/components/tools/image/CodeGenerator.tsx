@@ -10,7 +10,7 @@ export function CodeGenerator() {
 
   return (
     <ToolLayout 
-      title="Scan Suite" 
+      title="QR Suite"
       description="Professional barcode and QR generation for business and development."
       icon={Terminal}
       centered={true}

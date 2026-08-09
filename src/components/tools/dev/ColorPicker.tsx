@@ -56,7 +56,8 @@ export function ColorPicker({ embedded = false }: { embedded?: boolean } = {}) {
   const rgbToHsl = useCallback((r: number, g: number, b: number) => {
     r /= 255; g /= 255; b /= 255
     const max = Math.max(r, g, b), min = Math.min(r, g, b)
-    let h = 0, s = 0, l = (max + min) / 2
+    let h = 0, s = 0
+    const l = (max + min) / 2
     if (max !== min) {
       const d = max - min
       s = l > 0.5 ? d / (2 - max - min) : d / (max + min)
@@ -71,10 +72,10 @@ export function ColorPicker({ embedded = false }: { embedded?: boolean } = {}) {
   }, [])
 
   const rgbToCmyk = useCallback((r: number, g: number, b: number) => {
-    let k = 1 - Math.max(r/255, g/255, b/255)
-    let c = (1 - r/255 - k) / (1 - k) || 0
-    let m = (1 - g/255 - k) / (1 - k) || 0
-    let y = (1 - b/255 - k) / (1 - k) || 0
+    const k = 1 - Math.max(r/255, g/255, b/255)
+    const c = (1 - r/255 - k) / (1 - k) || 0
+    const m = (1 - g/255 - k) / (1 - k) || 0
+    const y = (1 - b/255 - k) / (1 - k) || 0
     return {
       c: Math.round(c * 100),
       m: Math.round(m * 100),

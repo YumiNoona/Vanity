@@ -170,11 +170,11 @@ app.get("/api/proxy", async (req, res) => {
   const target = req.query.url;
   if (!target) return res.status(400).json({ error: "No URL provided" });
   try {
-    const url = new URL(target as string);
+    const url = new URL(String(target));
     if (!ALLOWED_HOSTNAMES.has(url.hostname)) {
       return res.status(403).json({ error: "Access to this hostname is not allowed" });
     }
-    const response = await fetch(target as string);
+    const response = await fetch(String(target));
     const contentType = response.headers.get("content-type");
     if (contentType) res.setHeader("Content-Type", contentType);
     res.setHeader("Access-Control-Allow-Origin", "*");
@@ -189,21 +189,21 @@ app.post("/api/proxy", upload.any(), async (req, res) => {
   const target = req.query.url;
   if (!target) return res.status(400).json({ error: "No URL provided" });
   try {
-    const url = new URL(target as string);
+    const url = new URL(String(target));
     if (!ALLOWED_HOSTNAMES.has(url.hostname)) {
       return res.status(403).json({ error: "Access to this hostname is not allowed" });
     }
     const formData = new FormData();
     for (const key in req.body) formData.append(key, req.body[key]);
     if (req.files) {
-      for (const file of (req.files as any[])) {
+      for (const file of req.files) {
         const buffer = fs.readFileSync(file.path);
         const blob = new Blob([buffer], { type: file.mimetype });
         formData.append(file.fieldname, blob, file.originalname);
         cleanup(file.path);
       }
     }
-    const response = await fetch(target as string, { method: "POST", body: formData });
+    const response = await fetch(String(target), { method: "POST", body: formData });
     const data = await response.text();
     res.setHeader("Access-Control-Allow-Origin", "*");
     res.send(data);
@@ -216,7 +216,7 @@ app.head("/api/proxy", async (req, res) => {
   const target = req.query.url;
   if (!target) return res.status(400).json({ error: "Missing url" });
   try {
-    const decodedUrl = decodeURIComponent(target as string);
+    const decodedUrl = decodeURIComponent(String(target));
     const url = new URL(decodedUrl);
     if (!ALLOWED_HOSTNAMES.has(url.hostname)) {
       return res.status(403).end();

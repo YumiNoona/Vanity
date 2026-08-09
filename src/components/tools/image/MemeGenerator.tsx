@@ -18,11 +18,16 @@ export function MemeGenerator() {
   const fabricCanvas = useRef<any>(null)
   const cleanupRef = useRef<(() => void) | null>(null)
   const unmountedRef = useRef(false)
+  const animationFrameRef = useRef<number | null>(null)
   const jobIdRef = useRef(0)
 
   useEffect(() => {
     return () => {
       unmountedRef.current = true
+      if (animationFrameRef.current !== null) {
+        cancelAnimationFrame(animationFrameRef.current)
+        animationFrameRef.current = null
+      }
       if (cleanupRef.current) cleanupRef.current()
     }
   }, [])
@@ -143,8 +148,9 @@ export function MemeGenerator() {
         
         if (sourceData.type === "image") {
            const isImgEl = sourceData.source instanceof HTMLImageElement;
-           if ((fabric.Image?.fromURL || fabricModule.Image?.fromURL) && isImgEl) {
-              fbMedia = await (fabric.Image?.fromURL || fabricModule.Image?.fromURL)(sourceData.source.src, {
+            const fromUrl = fabric.Image?.fromURL || fabricModule.Image?.fromURL
+            if (fromUrl && isImgEl) {
+               fbMedia = await fromUrl(sourceData.source.src, {
                  crossOrigin: "anonymous"
               });
            } else {
@@ -189,11 +195,11 @@ export function MemeGenerator() {
                  if (fabric.util?.requestAnimFrame) {
                     fabric.util.requestAnimFrame(renderLoop)
                  } else {
-                    requestAnimationFrame(renderLoop)
+                    animationFrameRef.current = requestAnimationFrame(renderLoop)
                  }
               }
             }
-            requestAnimationFrame(renderLoop)
+            animationFrameRef.current = requestAnimationFrame(renderLoop)
         }
         
         setTimeout(async () => {

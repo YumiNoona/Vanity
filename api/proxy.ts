@@ -1,4 +1,16 @@
-import type { VercelRequest, VercelResponse } from '@vercel/node';
+interface VercelRequest {
+  body?: unknown;
+  method?: string;
+  query: Record<string, string | string[] | undefined>;
+}
+
+interface VercelResponse {
+  end(): VercelResponse;
+  json(body: unknown): VercelResponse;
+  send(body: unknown): VercelResponse;
+  setHeader(name: string, value: string): VercelResponse;
+  status(code: number): VercelResponse;
+}
 
 // Allowlist of hostnames that the proxy can access
 const ALLOWED_HOSTNAMES = new Set([
@@ -56,8 +68,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     }
 
     return res.status(response.status).send(data);
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('Proxy error:', error);
-    return res.status(500).json({ error: 'Failed to fetch the target URL', details: error.message });
+    const details = error instanceof Error ? error.message : 'Unknown proxy error';
+    return res.status(500).json({ error: 'Failed to fetch the target URL', details });
   }
 }

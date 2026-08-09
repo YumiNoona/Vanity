@@ -39,7 +39,6 @@ const ImageEffects = lazy(() => import("./components/tools/image/ImageEffects").
 const RemoveBg = lazy(() => import("./components/tools/image/RemoveBg").then(m => ({ default: m.RemoveBg })))
 const ImageCompressor = lazy(() => import("./components/tools/image/ImageCompressor").then(m => ({ default: m.ImageCompressor })))
 const FormatConverter = lazy(() => import("./components/tools/image/FormatConverter").then(m => ({ default: m.FormatConverter })))
-const ImageCrop = lazy(() => import("./components/tools/image/ImageCrop").then(m => ({ default: m.ImageCrop })))
 const ObjectEraser = lazy(() => import("./components/tools/image/WatermarkRemover").then(m => ({ default: m.ObjectEraser })))
 const ColorPalette = lazy(() => import("./components/tools/image/ColorPalette").then(m => ({ default: m.ColorPalette })))
 const SmartCensor = lazy(() => import("./components/tools/image/SmartCensor").then(m => ({ default: m.SmartCensor })))
@@ -66,7 +65,6 @@ const DnsLookup = lazy(() => import("./components/tools/browser/DnsLookup").then
 const IpLookup = lazy(() => import("./components/tools/browser/IpLookup").then(m => ({ default: m.IpLookup })))
 const SslChecker = lazy(() => import("./components/tools/browser/SslChecker").then(m => ({ default: m.SslChecker })))
 const UaParser = lazy(() => import("./components/tools/browser/UaParser").then(m => ({ default: m.UaParser })))
-const MimeLookup = lazy(() => import("./components/tools/browser/MimeLookup").then(m => ({ default: m.MimeLookup })))
 const SubnetCalculator = lazy(() => import("./components/tools/dev/SubnetCalculator").then(m => ({ default: m.SubnetCalculator })))
 const LinkShortener = lazy(() => import("./components/tools/browser/LinkShortener").then(m => ({ default: m.LinkShortener })))
 const HttpHeaderInspector = lazy(() => import("./components/tools/dev/HttpHeaderInspector").then(m => ({ default: m.HttpHeaderInspector })))
@@ -76,7 +74,6 @@ const FormatConverterStudio = lazy(() => import("./components/tools/text/FormatC
 const TotpGen = lazy(() => import("./components/tools/security/TotpGen").then(m => ({ default: m.TotpGen })))
 const BcryptHasher = lazy(() => import("./components/tools/security/BcryptHasher").then(m => ({ default: m.BcryptHasher })))
 const RsaGen = lazy(() => import("./components/tools/security/RsaGen").then(m => ({ default: m.RsaGen })))
-const ChecksumVerify = lazy(() => import("./components/tools/security/ChecksumVerify").then(m => ({ default: m.ChecksumVerify })))
 
 // Math Tools
 const MatrixCalc = lazy(() => import("./components/tools/math/MatrixCalc").then(m => ({ default: m.MatrixCalc })))
@@ -121,7 +118,6 @@ const JwtDecoder = lazy(() => import("./components/tools/dev/JwtDecoder").then(m
 const UrlEncoder = lazy(() => import("./components/tools/dev/UrlEncoder").then(m => ({ default: m.UrlEncoder })))
 const CronBuilder = lazy(() => import("./components/tools/dev/CronBuilder").then(m => ({ default: m.CronBuilder })))
 const EnvEditor = lazy(() => import("./components/tools/dev/EnvEditor").then(m => ({ default: m.EnvEditor })))
-const YamlJsonConverter = lazy(() => import("./components/tools/dev/YamlJsonConverter").then(m => ({ default: m.YamlJsonConverter })))
 const HtmlEntityEncoder = lazy(() => import("./components/tools/dev/HtmlEntityEncoder").then(m => ({ default: m.HtmlEntityEncoder })))
 const ColorContrastChecker = lazy(() => import("./components/tools/dev/ColorContrastChecker").then(m => ({ default: m.ColorContrastChecker })))
 const CssEffectsBuilder = lazy(() => import("./components/tools/dev/CssEffectsBuilder").then(m => ({ default: m.CssEffectsBuilder })))
@@ -141,14 +137,12 @@ const VideoSpeed = lazy(() => import("./components/tools/video/VideoSpeed").then
 const MarkdownPreview = lazy(() => import("./components/tools/text/MarkdownPreview").then(m => ({ default: m.MarkdownPreview })))
 const TextAnalyser = lazy(() => import("./components/tools/text/TextAnalyser").then(m => ({ default: m.TextAnalyser })))
 const TextDiff = lazy(() => import("./components/tools/text/TextDiff").then(m => ({ default: m.TextDiff })))
-const CsvJsonConverter = lazy(() => import("./components/tools/text/CsvJsonConverter").then(m => ({ default: m.CsvJsonConverter })))
 const LoremIpsumGenerator = lazy(() => import("./components/tools/text/LoremIpsumGenerator").then(m => ({ default: m.LoremIpsumGenerator })))
 const PasswordGenerator = lazy(() => import("./components/tools/text/PasswordGenerator").then(m => ({ default: m.PasswordGenerator })))
 const StringCaseConverter = lazy(() => import("./components/tools/text/StringCaseConverter").then(m => ({ default: m.StringCaseConverter })))
 
 const NumberBaseConverter = lazy(() => import("./components/tools/text/NumberBaseConverter").then(m => ({ default: m.NumberBaseConverter })))
 const FakeData = lazy(() => import("./components/tools/text/FakeData").then(m => ({ default: m.FakeData })))
-const TomlJson = lazy(() => import("./components/tools/text/TomlJson").then(m => ({ default: m.TomlJson })))
 const UnicodeExplorer = lazy(() => import("./components/tools/text/UnicodeExplorer").then(m => ({ default: m.UnicodeExplorer })))
 const NameFormatter = lazy(() => import("./components/tools/text/NameFormatter").then(m => ({ default: m.NameFormatter })))
 const TableToMd = lazy(() => import("./components/tools/text/TableToMd").then(m => ({ default: m.TableToMd })))
@@ -202,7 +196,6 @@ function App() {
             <Route path="/tools/image/remove-bg" element={<RemoveBg />} />
             <Route path="/tools/image/compress" element={<ImageCompressor />} />
             <Route path="/tools/image/convert" element={<FormatConverter />} />
-            <Route path="/tools/image/crop" element={<ImageCrop />} />
             <Route path="/tools/image/object-eraser" element={<ObjectEraser />} />
             <Route path="/tools/image/palette" element={<ColorPalette />} />
             <Route path="/tools/image/censor" element={<SmartCensor />} />
@@ -298,7 +291,6 @@ function App() {
             <Route path="/tools/browser/ip" element={<IpLookup />} />
             <Route path="/tools/browser/ssl" element={<SslChecker />} />
             <Route path="/tools/browser/ua" element={<UaParser />} />
-            <Route path="/tools/browser/mime" element={<MimeLookup />} />
             <Route path="/tools/browser/subnet" element={<SubnetCalculator />} />
             <Route path="/tools/browser/link-shortener" element={<LinkShortener />} />
 
@@ -306,7 +298,6 @@ function App() {
             <Route path="/tools/security/totp" element={<TotpGen />} />
             <Route path="/tools/security/bcrypt" element={<BcryptHasher />} />
             <Route path="/tools/security/rsa" element={<RsaGen />} />
-            <Route path="/tools/security/checksum" element={<ChecksumVerify />} />
 
             {/* Math Tools */}
             <Route path="/tools/math/matrix" element={<MatrixCalc />} />
