@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react"
 import { BrainCircuit, CheckCircle2, Trash2 } from "lucide-react"
-import { getActiveProvider } from "@/lib/ai-providers"
+import { providerLabel } from "@/lib/ai-providers"
 
 type ProviderKey = {
   id: "gemini" | "anthropic" | "openai" | "groq"
@@ -17,10 +17,10 @@ const PROVIDERS: ProviderKey[] = [
 
 const mask = (value: string) => (value.length <= 8 ? "********" : `${value.slice(0, 4)}...${value.slice(-4)}`)
 
-export function useActiveProvider() {
-  const [active, setActive] = useState(getActiveProvider().provider.label)
+export function useActiveProvider(vision = false) {
+  const [active, setActive] = useState(providerLabel(vision))
   useEffect(() => {
-    const refresh = () => setActive(getActiveProvider().provider.label)
+    const refresh = () => setActive(providerLabel(vision))
     window.addEventListener("storage", refresh)
     window.addEventListener("vanity-ai-provider-changed", refresh as EventListener)
     refresh()
@@ -28,7 +28,7 @@ export function useActiveProvider() {
       window.removeEventListener("storage", refresh)
       window.removeEventListener("vanity-ai-provider-changed", refresh as EventListener)
     }
-  }, [])
+  }, [vision])
   return active
 }
 
@@ -40,7 +40,7 @@ export function ApiKeyManager() {
     )
   )
   const [drafts, setDrafts] = useState<Record<string, string>>(() => values)
-  const active = useMemo(() => getActiveProvider().provider.label, [values])
+  const active = useMemo(() => providerLabel(), [values])
 
   const save = (storageKey: string) => {
     const value = drafts[storageKey]?.trim() || ""
@@ -64,7 +64,7 @@ export function ApiKeyManager() {
     <div className="glass-panel p-6 rounded-2xl border-white/10 space-y-5">
       <div>
         <h3 className="text-lg font-bold font-syne text-white">AI Provider Keys</h3>
-        <p className="text-xs text-muted-foreground">Add your own keys for unlimited use. Leave empty to use the built-in free tier.</p>
+        <p className="text-xs text-muted-foreground">Saved keys stay in this browser until removed. Only save them on a trusted device.</p>
       </div>
 
       <div className="space-y-3">
@@ -85,6 +85,9 @@ export function ApiKeyManager() {
               </div>
               <div className="flex flex-col sm:flex-row gap-2">
                 <input
+                  type="password"
+                  autoComplete="off"
+                  aria-label={`${provider.label} API key`}
                   value={drafts[provider.storageKey] || ""}
                   onChange={(e) => setDrafts((prev) => ({ ...prev, [provider.storageKey]: e.target.value }))}
                   placeholder={saved ? mask(values[provider.storageKey]) : "Paste API key"}
@@ -93,7 +96,7 @@ export function ApiKeyManager() {
                 <button onClick={() => save(provider.storageKey)} className="px-3 py-2 text-xs rounded-lg bg-emerald-600 text-white">
                   Save
                 </button>
-                <button onClick={() => clear(provider.storageKey)} className="px-3 py-2 text-xs rounded-lg bg-white/10">
+                <button aria-label={`Remove ${provider.label} key`} onClick={() => clear(provider.storageKey)} className="px-3 py-2 text-xs rounded-lg bg-white/10">
                   <Trash2 className="w-3.5 h-3.5" />
                 </button>
               </div>
@@ -103,7 +106,7 @@ export function ApiKeyManager() {
       </div>
 
       <div className="p-3 rounded-lg bg-white/5 border border-white/10 text-xs text-muted-foreground">
-        No keys saved? We'll use our built-in Gemini free tier automatically.
+        Without a compatible key, requests go through Vanity’s server. Groq handles text only.
       </div>
       <div className="flex items-center gap-2 text-xs">
         <CheckCircle2 className="w-4 h-4 text-emerald-400" />

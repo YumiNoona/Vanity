@@ -19,6 +19,7 @@ export function PdfSummariser() {
   const isMountedRef = useRef(true)
 
   useEffect(() => {
+    isMountedRef.current = true
     prewarmPdf()
     return () => {
       isMountedRef.current = false
@@ -100,7 +101,7 @@ export function PdfSummariser() {
     return (
       <ToolUploadLayout 
         title="AI PDF Summarizer" 
-        description="Upload a PDF to get private, AI-powered insights." 
+        description="Choose a PDF to summarize with AI."
         icon={BrainCircuit}
       >
         <div className="space-y-6">
@@ -146,6 +147,7 @@ export function PdfSummariser() {
                    <div className="w-32 h-32 mx-auto bg-emerald-500/10 rounded-full flex items-center justify-center text-emerald-500 border border-emerald-500/20">
                       <FileText className="w-12 h-12" />
                    </div>
+                   <p>Generate sends extracted PDF text to {activeProvider}.</p>
                    <button 
                      onClick={startSummarisation}
                      className="px-12 py-5 bg-emerald-600 text-white font-bold rounded-2xl shadow-xl shadow-emerald-500/20 hover:scale-[1.05] active:scale-95 transition-all flex items-center gap-4"

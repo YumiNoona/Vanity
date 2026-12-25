@@ -46,6 +46,10 @@ export function PixelMosaic() {
       { type: 'module' }
     )
 
+    workerRef.current.onerror = () => {
+      setStatus("idle")
+      toast.error("Mosaic processing failed")
+    }
     workerRef.current.onmessage = (e) => {
       const msg = e.data
       if (msg.type === 'progress') {
@@ -70,12 +74,18 @@ export function PixelMosaic() {
     }
   }, [sidelen])
 
+  useEffect(() => () => {
+    if (sourcePreview) URL.revokeObjectURL(sourcePreview)
+  }, [sourcePreview])
+
   // Initial preview paint when source image is uploaded
   useEffect(() => {
     if (sourceFile && status === 'idle') {
+      let cancelled = false
       extractPixels(sourceFile, sidelen).then(pixels => {
-        paintCanvas(pixels)
-      })
+        if (!cancelled) paintCanvas(pixels)
+      }).catch(() => { if (!cancelled) toast.error("Could not read the source image") })
+      return () => { cancelled = true }
     }
   }, [sourceFile, sidelen, status])
 
@@ -92,7 +102,6 @@ export function PixelMosaic() {
 
   const handleSourceDrop = (files: File[]) => {
     if (files[0]) {
-      if (sourcePreview) URL.revokeObjectURL(sourcePreview)
       setSourceFile(files[0])
       setSourcePreview(URL.createObjectURL(files[0]))
       setStatus('idle')
@@ -122,7 +131,10 @@ export function PixelMosaic() {
         ctx.drawImage(img, sx, sy, side, side, 0, 0, sidelen, sidelen)
         resolve(ctx.getImageData(0, 0, sidelen, sidelen).data)
       }
-      img.onerror = reject
+      img.onerror = () => {
+        if (file instanceof File) URL.revokeObjectURL(img.src)
+        reject(new Error("Invalid image"))
+      }
       img.src = file instanceof File ? URL.createObjectURL(file) : file
     })
   }
@@ -258,7 +270,8 @@ export function PixelMosaic() {
                 {[64, 128, 256].map((res) => (
                   <button
                     key={res}
-                    onClick={() => setSidelen(res)}
+                    disabled={status === "processing"}
+                    onClick={() => { setStatus("idle"); setSidelen(res) }}
                     className={cn(
                       "flex-1 py-2 rounded-xl text-xs font-bold uppercase transition-all",
                       sidelen === res ? "bg-primary text-white shadow-lg" : "bg-white/5 text-white/50 hover:bg-white/10"

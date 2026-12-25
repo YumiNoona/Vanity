@@ -36,6 +36,7 @@ export function VideoToGif() {
         args: [
           "-i",
           inputName,
+          "-filter_threads", "1",
           "-vf",
           `fps=${fps},scale=${scale}:-1:flags=lanczos,split[s0][s1];[s0]palettegen[p];[s1][p]paletteuse`,
           outputName,
@@ -153,7 +154,8 @@ export function VideoToGif() {
                       min="5" 
                       max="24" 
                       value={fps}
-                      onChange={(e) => setFps(parseInt(e.target.value))}
+                      disabled={isProcessing}
+                      onChange={e => { clearResultUrl(); setFps(Number(e.target.value)) }}
                       className="w-full h-1 bg-white/5 rounded-full appearance-none cursor-pointer accent-pink-500"
                     />
                  </div>
@@ -165,7 +167,8 @@ export function VideoToGif() {
                     </div>
                     <select 
                       value={scale}
-                      onChange={(e) => setScale(parseInt(e.target.value))}
+                      disabled={isProcessing}
+                      onChange={e => { clearResultUrl(); setScale(Number(e.target.value)) }}
                       className="w-full bg-black/40 text-white border border-white/10 rounded-xl px-4 py-2.5 text-sm outline-none focus:ring-1 focus:ring-pink-500"
                     >
                        <option className="bg-black text-white" value={320}>320px (Mobile-friendly)</option>

@@ -144,7 +144,7 @@ const StringCaseConverter = lazy(() => import("./components/tools/text/StringCas
 const NumberBaseConverter = lazy(() => import("./components/tools/text/NumberBaseConverter").then(m => ({ default: m.NumberBaseConverter })))
 const FakeData = lazy(() => import("./components/tools/text/FakeData").then(m => ({ default: m.FakeData })))
 const UnicodeExplorer = lazy(() => import("./components/tools/text/UnicodeExplorer").then(m => ({ default: m.UnicodeExplorer })))
-const NameFormatter = lazy(() => import("./components/tools/text/NameFormatter").then(m => ({ default: m.NameFormatter })))
+
 const TableToMd = lazy(() => import("./components/tools/text/TableToMd").then(m => ({ default: m.TableToMd })))
 
 const Pastebin = lazy(() => import("./components/tools/text/Pastebin").then(m => ({ default: m.Pastebin })))
@@ -281,7 +281,7 @@ function App() {
             <Route path="/tools/text/fake-data" element={<FakeData />} />
             <Route path="/tools/text/toml-json" element={<Navigate to="/tools/text/format-converter" replace />} />
             <Route path="/tools/text/unicode" element={<UnicodeExplorer />} />
-            <Route path="/tools/text/name-case" element={<NameFormatter />} />
+            <Route path="/tools/text/name-case" element={<StringCaseConverter />} />
             <Route path="/tools/text/table-to-md" element={<TableToMd />} />
             <Route path="/tools/text/pastebin" element={<Pastebin />} />
             <Route path="/tools/text/format-converter" element={<FormatConverterStudio />} />

@@ -1,3 +1,4 @@
+import { convertCsv } from "@/lib/csv"
 import React, { useState, useCallback } from "react"
 import { ArrowLeft, Copy, CheckCircle, ArrowLeftRight, Trash2, FileSpreadsheet, Download, RefreshCw } from "lucide-react"
 import { ToolLayout } from "@/components/layout/ToolLayout"
@@ -13,60 +14,17 @@ export function CsvJsonConverter({ embedded = false }: { embedded?: boolean } = 
   const { isCopied: copied, copy } = useCopyToClipboard()
   const { url: resultUrl, setUrl: setResultUrl, clear: clearResultUrl } = useObjectUrl()
 
-  const csvToJson = (csv: string) => {
-    const lines = csv.trim().split("\n")
-    if (lines.length < 2) return "[]"
-    
-    const headers = lines[0].split(",").map(h => h.trim().replace(/^"|"$/g, ""))
-    const result = lines.slice(1).map(line => {
-      const values = line.split(",").map(v => v.trim().replace(/^"|"$/g, ""))
-      const obj: any = {}
-      headers.forEach((header, i) => {
-        obj[header] = values[i] || ""
-      })
-      return obj
-    })
-    return JSON.stringify(result, null, 2)
-  }
-
-  const jsonToCsv = (jsonStr: string) => {
-    try {
-      const json = JSON.parse(jsonStr)
-      if (!Array.isArray(json) || json.length === 0) return ""
-      
-      const headers = Object.keys(json[0])
-      const csv = [
-        headers.join(","),
-        ...json.map(row => headers.map(header => {
-          const val = row[header] === null || row[header] === undefined ? "" : row[header]
-          const stringVal = String(val)
-          return stringVal.includes(",") ? `"${stringVal}"` : stringVal
-        }).join(","))
-      ].join("\n")
-      return csv
-    } catch (e) {
-      return "Error: Invalid JSON array"
-    }
-  }
-
   const handleProcess = useCallback(() => {
-    if (!input.trim()) {
-      setOutput("")
-      return
-    }
-
-    if (mode === "csv-to-json") {
-      const result = csvToJson(input)
+    try {
+      const toJson = mode === "csv-to-json"
+      const result = convertCsv(input, toJson)
       setOutput(result)
-      setResultUrl(new Blob([result], { type: "application/json" }))
-      toast.success("Converted to JSON!")
-    } else {
-      const result = jsonToCsv(input)
-      setOutput(result)
-      setResultUrl(new Blob([result], { type: "text/csv" }))
-      toast.success("Converted to CSV!")
+      setResultUrl(new Blob([result], { type: toJson ? "application/json" : "text/csv" }))
+    } catch (error) {
+      clearResultUrl()
+      setOutput("Error: " + (error instanceof Error ? error.message : "Invalid data"))
     }
-  }, [input, mode, setResultUrl])
+  }, [input, mode, setResultUrl, clearResultUrl])
 
   const handleCopy = () => {
     if (!output) return

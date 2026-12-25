@@ -99,30 +99,16 @@ export function Pastebin() {
 
   // Update QR when shareUrl changes
   useEffect(() => {
+    let cancelled = false
     const generateQr = async () => {
       if (!shareUrl) {
         setQrUrl("")
         return
       }
 
-      let urlToQr = shareUrl
-      
-      // If URL is too long (causing dense dots), try to shorten it for the QR only
-      if (shareUrl.length > 120) {
-        try {
-          const response = await proxyFetch(`https://is.gd/create.php?format=simple&url=${encodeURIComponent(shareUrl)}`)
-          if (response.ok) {
-            const short = await response.text()
-            if (short && short.startsWith('https://')) {
-              urlToQr = short
-            }
-          }
-        } catch (e) {
-          console.warn("QR Shortening failed, using long URL")
-        }
-      }
-
-      QRCode.toDataURL(urlToQr, {
+      // Keep private link contents in the browser, including when generating QR codes.
+      setQrUrl("")
+      QRCode.toDataURL(shareUrl, {
         margin: 1,
         width: 600,
         errorCorrectionLevel: 'M', // Medium is better for scannability with dots
@@ -130,10 +116,11 @@ export function Pastebin() {
           dark: "#FFFFFF",
           light: "#0a0a0a" // Deep black for perfect contrast
         }
-      }).then(setQrUrl).catch(console.error)
+      }).then(url => { if (!cancelled) setQrUrl(url) }).catch(() => { if (!cancelled) setQrUrl("") })
     }
 
     generateQr()
+    return () => { cancelled = true }
   }, [shareUrl])
 
   const decodeContent = async (hash: string, pass?: string) => {

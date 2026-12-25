@@ -26,7 +26,8 @@ export function FinanceStudio() {
     const p = parseFloat(principal) || 0
     const r = (parseFloat(loanRate) || 0) / 12 / 100
     const n = (parseFloat(tenure) || 0) * 12
-    if (p === 0 || r === 0 || n === 0) return { emi: 0, totalInterest: 0, totalPayment: 0 }
+    if (p <= 0 || n <= 0) return { emi: 0, totalInterest: 0, totalPayment: 0 }
+    if (r === 0) return { emi: p / n, totalInterest: 0, totalPayment: p }
     const emi = (p * r * Math.pow(1 + r, n)) / (Math.pow(1 + r, n) - 1)
     const totalPayment = emi * n
     const totalInterest = totalPayment - p
@@ -37,7 +38,8 @@ export function FinanceStudio() {
     const P = parseFloat(investment) || 0
     const i = (parseFloat(sipRate) || 0) / 100 / 12
     const n = (parseFloat(years) || 0) * 12
-    if (P === 0 || i === 0 || n === 0) return { maturity: 0, invested: 0, wealth: 0 }
+    if (P <= 0 || n <= 0) return { maturity: 0, invested: 0, wealth: 0 }
+    if (i === 0) return { maturity: P * n, invested: P * n, wealth: 0 }
     const maturity = P * ( (Math.pow(1 + i, n) - 1) / i ) * (1 + i)
     const invested = P * n
     const wealth = maturity - invested
@@ -103,7 +105,7 @@ export function FinanceStudio() {
                   <div className="space-y-4">
                     <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Interest Rate (% p.a.)</label>
                     <input type="number" value={loanRate} onChange={e => setLoanRate(e.target.value)} className="w-full bg-white/5 border border-white/10 rounded-2xl px-6 py-4 text-xl font-mono focus:border-primary/50 outline-none transition-all" />
-                    <input type="range" min="1" max="30" step="0.1" value={loanRate} onChange={e => setLoanRate(e.target.value)} className="w-full accent-primary" />
+                    <input type="range" min="0" max="30" step="0.1" value={loanRate} onChange={e => setLoanRate(e.target.value)} className="w-full accent-primary" />
                   </div>
                   <div className="space-y-4">
                     <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Tenure (Years)</label>
@@ -138,7 +140,7 @@ export function FinanceStudio() {
                   <div className="space-y-4">
                     <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Expected Return (% p.a.)</label>
                     <input type="number" value={sipRate} onChange={e => setSipRate(e.target.value)} className="w-full bg-white/5 border border-white/10 rounded-2xl px-6 py-4 text-xl font-mono focus:border-emerald-500/50 outline-none transition-all" />
-                    <input type="range" min="1" max="30" step="0.5" value={sipRate} onChange={e => setSipRate(e.target.value)} className="w-full accent-emerald-500" />
+                    <input type="range" min="0" max="30" step="0.5" value={sipRate} onChange={e => setSipRate(e.target.value)} className="w-full accent-emerald-500" />
                   </div>
                   <div className="space-y-4">
                     <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Time Period (Years)</label>

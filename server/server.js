@@ -75,9 +75,6 @@ app.post("/protect", upload.single("file"), (req, res) => {
   const outputPath = inputPath + "-protected.pdf";
   const password = req.body.password;
 
-  console.log("📄 Input:", inputPath);
-  console.log("🔐 Password:", password ? "***" : "(empty)");
-
   if (!password) {
     cleanup(inputPath);
     return res.status(400).json({ error: "Password is required" });
@@ -94,13 +91,12 @@ app.post("/protect", upload.single("file"), (req, res) => {
     outputPath,
   ];
 
-  console.log("⚙️ Running: qpdf", args.join(" "));
 
   execFile(QPDF_PATH, args, (err, stdout, stderr) => {
     if (err) {
-      console.error("❌ QPDF ERROR:", stderr || err.message);
+      console.error("❌ QPDF ERROR:", err.code);
       cleanup(inputPath, outputPath);
-      return res.status(500).json({ error: stderr || "QPDF encryption failed" });
+      return res.status(500).json({ error: "QPDF encryption failed" });
     }
 
     console.log("✅ Encryption successful");
@@ -131,18 +127,16 @@ app.post("/unlock", upload.single("file"), (req, res) => {
   const outputPath = inputPath + "-unlocked.pdf";
   const password = req.body.password;
 
-  console.log("📄 Input:", inputPath);
 
   // Safe argument array — no shell, no injection
   const args = password
     ? ["--decrypt", `--password=${password}`, inputPath, outputPath]
     : ["--decrypt", inputPath, outputPath];
 
-  console.log("⚙️ Running: qpdf", args.join(" "));
 
   execFile(QPDF_PATH, args, (err, stdout, stderr) => {
     if (err) {
-      console.error("❌ QPDF ERROR:", stderr || err.message);
+      console.error("❌ QPDF ERROR:", err.code);
       cleanup(inputPath, outputPath);
       return res.status(400).json({ error: "Wrong password or decryption failed" });
     }

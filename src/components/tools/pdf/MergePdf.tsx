@@ -1,3 +1,4 @@
+import { setupPdfWorker } from "@/lib/pdf-worker"
 import React, { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { DropZone } from '@/components/shared/DropZone'
@@ -99,7 +100,7 @@ export function MergePdf() {
     
     const newPdfs: MergablePdf[] = []
     const pdfjsLib = await import('pdfjs-dist')
-    await (window as any).pdfWorkerPromise
+    await setupPdfWorker()
 
     for (const file of acceptedFiles) {
       try {

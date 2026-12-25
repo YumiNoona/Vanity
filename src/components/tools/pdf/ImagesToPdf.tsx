@@ -25,7 +25,11 @@ export function ImagesToPdf() {
   const [resultBlob, setResultBlob] = useState<Blob | null>(null)
 
   const handleDrop = (files: File[]) => {
-    if (!validateFiles(files, images.length)) return
+    if (isProcessing || !validateFiles(files, images.length)) return
+    if (images.length + files.length > limits.maxFiles) {
+      toast.error("Select up to 100 images in total.")
+      return
+    }
 
     const newImages = files
       .filter((f) => f.type.startsWith("image/"))
@@ -41,12 +45,15 @@ export function ImagesToPdf() {
       return
     }
 
+    setResultBlob(null)
     setImages((prev) => [...prev, ...newImages])
   }
 
   const removeImage = (id: string) => {
+    if (isProcessing) return
     const img = images.find((i) => i.id === id)
     if (img) removeUrl(img.previewUrl)
+    setResultBlob(null)
     setImages((prev) => prev.filter((i) => i.id !== id))
   }
 
@@ -105,7 +112,7 @@ export function ImagesToPdf() {
         <DropZone
           onDrop={handleDrop}
           accept={{ "image/jpeg": [], "image/png": [] }}
-          maxFiles={limits.maxFiles}
+          multiple maxFiles={limits.maxFiles}
           label="Drop images here (JPG, PNG)"
         />
       </ToolUploadLayout>
@@ -123,7 +130,7 @@ export function ImagesToPdf() {
       <DropZone
         onDrop={handleDrop}
         accept={{ "image/jpeg": [], "image/png": [] }}
-        maxFiles={limits.maxFiles}
+        multiple maxFiles={limits.maxFiles}
         label="Add more images"
       />
 
@@ -135,7 +142,7 @@ export function ImagesToPdf() {
         <Reorder.Group
           axis="y"
           values={images}
-          onReorder={setImages}
+          onReorder={next => { if (!isProcessing) { setResultBlob(null); setImages(next) } }}
           className="space-y-3"
         >
           {images.map((img) => (
@@ -153,6 +160,7 @@ export function ImagesToPdf() {
                 <p className="font-medium text-sm truncate">{img.name}</p>
               </div>
               <button
+                disabled={isProcessing} aria-label="Remove image"
                 onClick={(e) => {
                   e.stopPropagation()
                   removeImage(img.id)

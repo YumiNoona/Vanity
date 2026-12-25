@@ -1,6 +1,6 @@
 import React, { useState, useMemo, useCallback, useEffect, useRef } from "react"
 import { motion, AnimatePresence } from "framer-motion"
-import { CATEGORIES, ALL_TOOLS } from "@/config/tools"
+import { searchTools, ALL_TOOLS } from "@/config/tools"
 import type { Tool, Category } from "@/config/tools"
 import { Link } from "react-router-dom"
 import { ArrowRight, Zap, Search, Clock, Sparkles } from "lucide-react"
@@ -110,19 +110,7 @@ export function Home() {
       .filter(Boolean) as Tool[]
   }, [recentToolIds])
 
-  const filteredCategories = useMemo(() => {
-    if (!searchQuery.trim()) return CATEGORIES
-
-    const query = searchQuery.toLowerCase()
-    return CATEGORIES.map(cat => ({
-      ...cat,
-      tools: cat.tools.filter(tool => 
-        tool.title.toLowerCase().includes(query) ||
-        tool.description.toLowerCase().includes(query) ||
-        tool.keywords?.some(k => k.toLowerCase().includes(query))
-      )
-    })).filter(cat => cat.tools.length > 0)
-  }, [searchQuery])
+  const filteredCategories = useMemo(() => searchTools(searchQuery), [searchQuery])
 
   return (
     <div className="mx-auto max-w-6xl pb-24 px-4 sm:px-6">
@@ -153,7 +141,7 @@ export function Home() {
             transition={{ delay: 0.2 }}
             className="max-w-[42rem] mx-auto text-muted-foreground sm:text-lg"
           >
-            Privacy-first utilities for images, PDFs, developer tools, and video. All processing happens 100% in your browser. Zero server uploads.
+            Edit images, PDFs and video in your browser. AI and network tools send data to external services.
           </motion.p>
         </div>
 
@@ -171,10 +159,10 @@ export function Home() {
             </div>
             <input 
               type="text"
-              placeholder="Search tools... (e.g., 'resize image', 'compress pdf')"
+              aria-label="Search all tools" placeholder="Search tools"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="flex-1 bg-transparent border-none outline-none py-3 text-lg font-medium placeholder:text-muted-foreground/50 h-14"
+              className="flex-1 min-w-0 bg-transparent border-none outline-none py-3 text-lg font-medium placeholder:text-muted-foreground/50 h-14"
             />
             {searchQuery && (
               <button 
@@ -269,7 +257,7 @@ export function Home() {
 
         {filteredCategories.length === 0 && (
           <div className="py-20 text-center animate-in fade-in duration-700">
-            <p className="text-2xl font-syne font-bold text-muted-foreground/30 italic">No tools found matching your request</p>
+            <p className="text-2xl font-syne font-bold text-muted-foreground">No tools found matching your request</p>
           </div>
         )}
       </div>

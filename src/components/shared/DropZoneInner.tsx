@@ -1,3 +1,4 @@
+import { toast } from "sonner"
 import React from "react"
 import { useDropzone } from "react-dropzone"
 import { UploadCloud } from "lucide-react"
@@ -11,11 +12,12 @@ interface DropZoneProps {
   label?: string
 }
 
-export default function DropZoneInner({ onDrop, accept, maxFiles = 1, multiple = false, label = "Drop files here or click to browse" }: DropZoneProps) {
+export default function DropZoneInner({ onDrop, accept, maxFiles, multiple = false, label = "Drop files here or click to browse" }: DropZoneProps) {
   const { getRootProps, getInputProps, isDragActive } = useDropzone({
     onDrop,
     accept,
-    maxFiles: multiple ? undefined : maxFiles,
+    maxFiles: multiple ? maxFiles : 1,
+    onDropRejected: rejected => toast.error(rejected[0]?.errors[0]?.message || "Choose a supported file."),
     multiple
   })
 
@@ -35,12 +37,12 @@ export default function DropZoneInner({ onDrop, accept, maxFiles = 1, multiple =
       </div>
       <p className="text-lg font-medium text-foreground mb-1 text-center">{label}</p>
       <p className="text-sm text-muted-foreground mb-4 text-center">
-        {multiple ? "No limit · processed sequentially" : maxFiles > 1 ? `Up to ${maxFiles} files` : "Single file only"}
+        {multiple ? (maxFiles ? `Up to ${maxFiles} files` : "Multiple files supported") : "Single file only"}
       </p>
       
       <div className="absolute bottom-4 left-0 right-0 text-center">
         <span className="inline-block rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold text-primary">
-          Your files never leave your browser 🔒
+          Select files to get started
         </span>
       </div>
     </div>

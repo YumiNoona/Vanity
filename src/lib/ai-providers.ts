@@ -50,7 +50,7 @@ const mapStatusToError = (status: number, message: string) => {
     throw new AIProviderError("Rate limit exceeded. Please wait and try again.", "RATE_LIMITED")
   }
   if (status >= 500) {
-    throw new AIProviderError("Provider network error. Try again shortly.", "NETWORK_ERROR")
+    throw new AIProviderError(message || "Provider network error. Try again shortly.", "NETWORK_ERROR")
   }
   throw new AIProviderError(message || "Provider request failed.", "UNKNOWN")
 }
@@ -71,6 +71,9 @@ const runWithRetry = async (runner: () => Promise<Response>, signal?: AbortSigna
   return response
 }
 
+const geminiModel = import.meta.env.VITE_GEMINI_MODEL || "gemini-3.6-flash"
+const claudeModel = import.meta.env.VITE_CLAUDE_MODEL || "claude-haiku-4-5-20251001"
+
 const providers: Record<ProviderId, ProviderConfig> = {
   gemini: {
     id: "gemini",
@@ -81,7 +84,7 @@ const providers: Record<ProviderId, ProviderConfig> = {
     call: async (apiKey, prompt, systemPrompt, signal) => {
       const response = await runWithRetry(
         () =>
-          fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent", {
+          fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(geminiModel)}:generateContent`, {
             method: "POST",
             headers: {
               "Content-Type": "application/json",
@@ -110,7 +113,7 @@ const providers: Record<ProviderId, ProviderConfig> = {
       const { base64, mimeType } = await fileToBase64(file)
       const response = await runWithRetry(
         () =>
-          fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent", {
+          fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(geminiModel)}:generateContent`, {
             method: "POST",
             headers: {
               "Content-Type": "application/json",
@@ -155,7 +158,7 @@ const providers: Record<ProviderId, ProviderConfig> = {
             },
             signal,
             body: JSON.stringify({
-              model: "claude-3-5-haiku-20241022",
+              model: claudeModel,
               max_tokens: 4096,
               temperature: 0.7,
               system: systemPrompt,
@@ -187,7 +190,7 @@ const providers: Record<ProviderId, ProviderConfig> = {
             },
             signal,
             body: JSON.stringify({
-              model: "claude-3-5-haiku-20241022",
+              model: claudeModel,
               max_tokens: 4096,
               system: systemPrompt,
               messages: [
@@ -334,35 +337,21 @@ const providers: Record<ProviderId, ProviderConfig> = {
 
 type ActiveProvider = { provider: ProviderConfig; apiKey: string | null; useProxy: boolean }
 
-let cachedProvider: ActiveProvider | null = null
-
-const invalidateProviderCache = () => {
-  cachedProvider = null
-}
-
-export const getActiveProvider = (): ActiveProvider => {
-  if (cachedProvider) return cachedProvider
-
+export const getActiveProvider = (vision = false): ActiveProvider => {
   const order: ProviderId[] = ["gemini", "anthropic", "openai", "groq"]
   for (const id of order) {
     const provider = providers[id]
+    if (vision && !provider.visionSupported) continue
     const key = typeof window !== "undefined" ? localStorage.getItem(provider.storageKey)?.trim() : null
-    if (key) {
-      cachedProvider = { provider, apiKey: key, useProxy: false }
-      return cachedProvider
-    }
+    if (key) return { provider, apiKey: key, useProxy: false }
   }
-  cachedProvider = { provider: providers.gemini, apiKey: null, useProxy: true }
-  return cachedProvider
+  return { provider: providers.gemini, apiKey: null, useProxy: true }
 }
 
-// Watch for storage changes from other tabs
-if (typeof window !== "undefined") {
-  window.addEventListener("storage", (event) => {
-    if (Object.values(providers).some(p => p.storageKey === event.key)) {
-      invalidateProviderCache()
-    }
-  })
+export function providerLabel(vision = false) {
+  const active = getActiveProvider(vision)
+  if (!active.useProxy) return active.provider.label
+  return vision ? "Gemini via Vanity" : "Gemini or Groq via Vanity"
 }
 
 const callProxyText = async (prompt: string, systemPrompt?: string, signal?: AbortSignal) => {
@@ -446,18 +435,9 @@ export async function callAIVision({
   systemPrompt?: string
   signal?: AbortSignal
 }) {
-  const active = getActiveProvider()
+  const active = getActiveProvider(true)
   try {
-    if (active.useProxy) {
-      return await callProxyVision(file, prompt, systemPrompt, signal)
-    }
-    if (!active.provider.visionSupported) {
-      const geminiKey = localStorage.getItem(providers.gemini.storageKey)?.trim()
-      if (geminiKey) {
-        return await providers.gemini.callVision(geminiKey, file, prompt, systemPrompt, signal)
-      }
-      return await callProxyVision(file, prompt, systemPrompt, signal)
-    }
+    if (active.useProxy) return await callProxyVision(file, prompt, systemPrompt, signal)
     return await active.provider.callVision(active.apiKey!, file, prompt, systemPrompt, signal)
   } catch (err: unknown) {
     if (err instanceof Error && err.name === "AbortError") {

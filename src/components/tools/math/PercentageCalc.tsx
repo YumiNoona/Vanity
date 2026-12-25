@@ -55,7 +55,7 @@ export function PercentageCalc() {
            </div>
            <div className="pt-6 border-t border-white/5">
               <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mb-1">Result</p>
-              <p className="text-3xl font-black font-syne text-primary">{calcM1().toLocaleString()}</p>
+              <p className="text-3xl font-black font-syne text-primary">{Number.isFinite(calcM1()) ? calcM1().toLocaleString() : "Enter both values"}</p>
            </div>
         </div>
 
@@ -83,7 +83,7 @@ export function PercentageCalc() {
            </div>
            <div className="pt-6 border-t border-white/5">
               <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mb-1">Result</p>
-              <p className="text-3xl font-black font-syne text-accent">{calcM2().toFixed(2)}%</p>
+              <p className="text-3xl font-black font-syne text-accent">{Number.isFinite(calcM2()) ? `${calcM2().toFixed(2)}%` : "Enter both values with a nonzero denominator"}</p>
            </div>
         </div>
 
@@ -116,9 +116,9 @@ export function PercentageCalc() {
                    "text-3xl font-black font-syne",
                    calcM3() >= 0 ? "text-emerald-500" : "text-red-500"
                  )}>
-                   {calcM3() >= 0 ? "+" : ""}{calcM3().toFixed(2)}%
+                   {Number.isFinite(calcM3()) ? `${calcM3() >= 0 ? "+" : ""}${calcM3().toFixed(2)}%` : "Enter both values with a nonzero start"}
                  </p>
-                 {calcM3() >= 0 ? <TrendingUp className="w-6 h-6 text-emerald-500" /> : <TrendingDown className="w-6 h-6 text-red-500" />}
+                 {!Number.isFinite(calcM3()) ? null : calcM3() >= 0 ? <TrendingUp className="w-6 h-6 text-emerald-500" /> : <TrendingDown className="w-6 h-6 text-red-500" />}
               </div>
            </div>
         </div>

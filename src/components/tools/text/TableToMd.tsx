@@ -1,3 +1,4 @@
+import { parseRows } from "@/lib/csv"
 import React, { useState, useMemo } from "react"
 import { ToolLayout } from "@/components/layout/ToolLayout"
 import { Table, Copy, CheckCircle, ClipboardList } from "lucide-react"
@@ -13,14 +14,13 @@ export function TableToMd() {
   const output = useMemo(() => {
     if (!input.trim()) return ""
 
-    const lines = input.split("\n").map(l => l.trim()).filter(l => l.length > 0)
-    if (lines.length === 0) return ""
-
-    const data = lines.map(line => {
-      if (line.includes("\t")) return line.split("\t")
-      if (line.includes(",")) return line.split(",").map(s => s.trim().replace(/^"|"$/g, ""))
-      return [line]
-    })
+    let data
+    try {
+      data = parseRows(input, input.split("\n")[0].includes("\t") ? "\t" : ",")
+    } catch {
+      return "Check the table for mismatched columns or quotes."
+    }
+    if (!data.length) return ""
 
     const headers = data[0]
     const rows = data.slice(1)

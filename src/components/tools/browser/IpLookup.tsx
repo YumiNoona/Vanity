@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react"
+import React, { useState } from "react"
 import { ToolLayout } from "@/components/layout/ToolLayout"
 import { MapPin, Globe, Search, Loader2, Info, Navigation, Server, ShieldCheck } from "lucide-react"
 import { toast } from "sonner"
@@ -28,14 +28,25 @@ export function IpLookup() {
   const lookup = async (ip: string = query) => {
     setIsLoading(true)
     try {
-      const response = await fetch(`http://ip-api.com/json/${ip}`)
-      const data = await response.json()
-      if (data.status === "success") {
-        setResults(data)
-        setQuery(data.query)
-      } else {
-        toast.error("Invalid IP or domain")
+      setResults(null)
+      let address = ip.trim()
+      if (address && !/^[\da-f:]+$/i.test(address) && !/^[\d.]+$/.test(address)) {
+        const dns = await fetch(`https://cloudflare-dns.com/dns-query?name=${encodeURIComponent(address)}&type=A`,
+          { headers: { accept: "application/dns-json" } })
+        const record = (await dns.json()).Answer?.find((entry: { type: number }) => entry.type === 1)
+        if (!record) throw new Error("Domain has no address")
+        address = record.data
       }
+      const response = await fetch(`https://ipwho.is/${encodeURIComponent(address)}`)
+      const data = await response.json()
+      if (!response.ok || !data.success) throw new Error("Lookup unavailable")
+      setResults({
+        query: data.ip, status: "success", country: data.country, countryCode: data.country_code || "",
+        regionName: data.region, city: data.city, zip: data.postal, lat: data.latitude, lon: data.longitude,
+        timezone: data.timezone?.id, isp: data.connection?.isp, org: data.connection?.org,
+        as: data.connection?.asn ? `AS${data.connection.asn}` : "Unavailable",
+      })
+      setQuery(data.ip)
     } catch (error) {
       toast.error("Lookup failed")
     } finally {
@@ -43,15 +54,10 @@ export function IpLookup() {
     }
   }
 
-  useEffect(() => {
-    // Lookup user's own IP on load
-    lookup("")
-  }, [])
-
   return (
     <ToolLayout
       title="IP Lookup"
-      description="Inspect geolocation, ISP, and ASN data for any IP address or domain instantly."
+      description="Look up an address with IPWho.is. Domain names are resolved using Cloudflare DNS."
       icon={MapPin}
       centered={true}
       maxWidth="max-w-6xl"
@@ -157,7 +163,7 @@ export function IpLookup() {
                 <div className="p-6 bg-emerald-500/5 border border-emerald-500/10 rounded-2xl flex items-start gap-4">
                    <ShieldCheck className="w-5 h-5 text-emerald-500 shrink-0 mt-0.5" />
                    <p className="text-[10px] text-muted-foreground leading-relaxed">
-                     Your connection is routed through <span className="text-emerald-400 font-bold">{results.isp}</span>. This tool uses the ip-api system for accurate client-side resolution.
+                     Reported network provider <span className="text-emerald-400 font-bold">{results.isp}</span>. Location estimates come from IPWho.is.
                    </p>
                 </div>
              </div>

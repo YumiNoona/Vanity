@@ -40,7 +40,9 @@ export async function getFFmpeg(): Promise<FFmpeg> {
         await ffmpeg.load({
           coreURL: await toBlobURL(`${baseUrl}/ffmpeg-core.js`, "text/javascript"),
           wasmURL: await toBlobURL(`${baseUrl}/ffmpeg-core.wasm`, "application/wasm"),
-          workerURL: await toBlobURL(`${baseUrl}/ffmpeg-core.worker.js`, "text/javascript"),
+          ...(baseUrl === MT_BASE_URL ? {
+            workerURL: await toBlobURL(`${baseUrl}/ffmpeg-core.worker.js`, "text/javascript"),
+          } : {}),
         })
       }
 

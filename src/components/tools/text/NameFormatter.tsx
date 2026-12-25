@@ -1,13 +1,11 @@
 import React, { useState } from "react"
-import { ToolLayout } from "@/components/layout/ToolLayout"
 import { Type, Copy, CheckCircle, ListRestart, Download, Scissors } from "lucide-react"
 import { toast } from "sonner"
 import { cn } from "@/lib/utils"
 import { useCopyToClipboard } from "@/hooks/useCopyToClipboard"
 import { useDownload } from "@/hooks/useDownload"
 
-export function NameFormatter() {
-  const [input, setInput] = useState("JOHN DOE\njane smith-jones\nmcdonald o'grady\nWILLIAM III")
+export function NameFormatter({ input, setInput }: { input: string; setInput: (value: string) => void }) {
   const [output, setOutput] = useState("")
   const { isCopied: copied, copy } = useCopyToClipboard()
   const { download } = useDownload()
@@ -67,19 +65,13 @@ export function NameFormatter() {
   }
 
   return (
-    <ToolLayout
-      title="Name Case Formatter"
-      description="Bulk-fix capitalization in lists of names, including support for Mc/Mac prefixes and suffixes."
-      icon={Type}
-      centered={true}
-      maxWidth="max-w-6xl"
-    >
+    <>
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-stretch">
         <div className="space-y-4 flex flex-col">
           <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Original List</label>
           <textarea
             value={input}
-            onChange={e => setInput(e.target.value)}
+            onChange={e => { setInput(e.target.value); setOutput("") }}
             className="flex-1 min-h-[400px] w-full bg-black/40 border border-white/10 rounded-2xl p-6 font-mono text-sm text-white/80 focus:border-primary/50 outline-none resize-none transition-all"
             placeholder="One name per line..."
           />
@@ -120,6 +112,6 @@ export function NameFormatter() {
           Unlike simple title-casing, our algorithm correctly identifies Irish and Scottish prefixes (Mc/Mac), hyphenated last names, and Roman numeral suffixes (II, III, etc.).
         </p>
       </div>
-    </ToolLayout>
+    </>
   )
 }

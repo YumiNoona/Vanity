@@ -144,7 +144,7 @@ export const TEXT_TOOLS: Tool[] = [
 export const BROWSER_TOOLS: Tool[] = [
   { id: "dns-lookup", title: "DNS Lookup", description: "Check A, AAAA, MX, TXT records via Cloudflare DNS.", icon: Globe2, path: "/tools/browser/dns", keywords: ["records", "domain", "dig"] },
   { id: "ip-info", title: "IP Lookup", description: "Get geolocation, ASN, and ISP info for any IP address.", icon: MapPin, path: "/tools/browser/ip", keywords: ["geo", "location", "whois"] },
-  { id: "ssl-checker", title: "SSL Checker", description: "Verify SSL certificates, expiry dates, and issuers.", icon: Shield, path: "/tools/browser/ssl", keywords: ["cert", "https", "security"] },
+  { id: "ssl-checker", title: "SSL Checker", description: "Look up public certificate records, expiry dates and issuers.", icon: Shield, path: "/tools/browser/ssl", keywords: ["cert", "https", "security"] },
   { id: "ua-parser", title: "User Agent Parser", description: "Break down any UA string into browser, OS, and device.", icon: MonitorSmartphone, path: "/tools/browser/ua", keywords: ["header", "detect", "client"] },
   { id: "subnet-calc", title: "Subnet Calculator", description: "CIDR network calculations, host ranges, and subnet masks.", icon: Network, path: "/tools/browser/subnet", keywords: ["cidr", "ip", "network", "mask"] },
   { id: "link-shortener", title: "Link Shortener", description: "Create clean, short links using public anonymizing services.", icon: Scissors, path: "/tools/browser/link-shortener", keywords: ["short", "tinyurl", "link", "compress"] },
@@ -204,3 +204,14 @@ export const CATEGORIES = [
 ].filter(category => category.tools.length > 0)
 
 export const ALL_TOOLS = CATEGORIES.flatMap(category => category.tools)
+
+export function searchTools(query: string) {
+  const terms = query.toLowerCase().trim().split(/\s+/)
+  return CATEGORIES.map(category => ({
+    ...category,
+    tools: category.tools.filter(tool => {
+      const text = [category.title, tool.title, tool.description, ...(tool.keywords ?? [])].join(" ").toLowerCase()
+      return terms.every(term => text.includes(term))
+    }),
+  })).filter(category => category.tools.length)
+}

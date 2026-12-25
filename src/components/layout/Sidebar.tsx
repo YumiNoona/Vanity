@@ -1,6 +1,6 @@
 import React, { useState, useMemo } from "react"
 import { Link, useLocation } from "react-router-dom"
-import { CATEGORIES } from "@/config/tools"
+import { searchTools } from "@/config/tools"
 import type { Tool } from "@/config/tools"
 import { cn } from "@/lib/utils"
 import { Search, ChevronDown, ChevronRight, X } from "lucide-react"
@@ -17,19 +17,7 @@ export function Sidebar() {
     }))
   }
 
-  const filteredCategories = useMemo(() => {
-    if (!searchQuery.trim()) return CATEGORIES
-
-    const query = searchQuery.toLowerCase()
-    return CATEGORIES.map(cat => ({
-      ...cat,
-      tools: cat.tools.filter(tool => 
-        tool.title.toLowerCase().includes(query) ||
-        tool.description.toLowerCase().includes(query) ||
-        tool.keywords?.some(k => k.toLowerCase().includes(query))
-      )
-    })).filter(cat => cat.tools.length > 0)
-  }, [searchQuery])
+  const filteredCategories = useMemo(() => searchTools(searchQuery), [searchQuery])
 
   return (
     <aside className="w-64 flex-shrink-0 border-r border-border/40 bg-card hidden md:block">

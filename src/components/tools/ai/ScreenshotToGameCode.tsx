@@ -95,7 +95,7 @@ export function ScreenshotToGameCode() {
   const { isCopied: copied, copy } = useCopyToClipboard()
   const [ocrWarning, setOcrWarning] = useState(false)
   const requestControllerRef = useRef<AbortController | null>(null)
-  const activeProvider = useActiveProvider()
+  const activeProvider = useActiveProvider(true)
 
   useEffect(() => {
     return () => {

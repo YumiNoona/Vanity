@@ -59,8 +59,9 @@ export function VideoSpeed() {
 
       const args = [
         "-i", inputName,
-        "-filter_complex", `[0:v]setpts=${1/speed}*PTS[v];[0:a]${audioFilter}[a]`,
-        "-map", "[v]", "-map", "[a]",
+        "-map", "0:v:0", "-map", "0:a:0?",
+        "-vf", `setpts=${1/speed}*PTS`,
+        "-af", audioFilter,
         "-preset", "ultrafast",
         outputName
       ]
@@ -88,7 +89,7 @@ export function VideoSpeed() {
     if (resultUrl) {
       const a = document.createElement("a")
       a.href = resultUrl
-      a.download = `speed-${speed}x-${file?.name}`
+      a.download = `speed-${speed}x-${file?.name.replace(/\.[^.]+$/, "")}.mp4`
       a.click()
     }
   }
@@ -116,7 +117,7 @@ export function VideoSpeed() {
                     <p className="text-[10px] text-muted-foreground uppercase tracking-widest">Ready for processing</p>
                   </div>
                </div>
-               <button onClick={() => { setFile(null); setResultUrl(null); }} className="text-xs text-muted-foreground hover:text-white transition-colors flex items-center gap-2">
+               <button disabled={isProcessing} onClick={() => { setFile(null); setResultUrl(null); }} className="text-xs text-muted-foreground hover:text-white transition-colors flex items-center gap-2">
                  <ArrowLeft className="w-3 h-3" /> Change
                </button>
             </div>
@@ -136,7 +137,8 @@ export function VideoSpeed() {
                     max="4.0" 
                     step="0.05"
                     value={speed}
-                    onChange={e => setSpeed(parseFloat(e.target.value))}
+                    disabled={isProcessing}
+                    onChange={e => { clearResultUrl(); setSpeed(parseFloat(e.target.value)) }}
                     className="w-full h-2 bg-white/10 rounded-lg appearance-none cursor-pointer accent-primary"
                   />
                   <div className="flex justify-between text-[10px] font-bold text-muted-foreground uppercase tracking-widest">

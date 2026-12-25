@@ -39,20 +39,20 @@ export const PreloadPool = {
     if (state.ffmpeg || !shouldPreload()) return
     state.ffmpeg = true
 
-    loader()
+    loader().catch(error => console.warn("Optional preload failed", error))
   },
   
   pdf: (loader: () => Promise<any>) => {
     if (state.pdf || !shouldPreload()) return
     state.pdf = true
 
-    loader()
+    loader().catch(error => console.warn("Optional preload failed", error))
   },
 
   ai: (loader: () => Promise<any>) => {
     if (state.ai || !shouldPreload()) return
     state.ai = true
 
-    loader()
+    loader().catch(error => console.warn("Optional preload failed", error))
   }
 }

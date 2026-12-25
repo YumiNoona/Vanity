@@ -47,11 +47,9 @@ export function PrivacyPolicy() {
           {/* Local Processing */}
           <Section title="Local Processing — Your Files Stay Private">
             <p>
-              Vanity processes virtually all files <strong>directly in your web browser</strong>. Your images and PDFs are never uploaded to our servers unless explicitly stated (e.g., the PDF Password tool, which uses a local backend process). We do not store, view, or access your files at any time.
+              Core image and PDF tools process files locally, including PDF Passwords, which uses QPDF in a browser worker.
             </p>
-            <div className="bg-primary/5 border border-primary/20 rounded-xl p-4 text-sm">
-              <strong className="text-primary">Key Privacy Promise:</strong> Files processed in Vanity never leave your device. All image editing, format conversion, OCR, compression, and PDF manipulation happens 100% locally using browser APIs and WebAssembly.
-            </div>
+            <p>AI tools send images or extracted document text to an external provider when you start generation. With a compatible key, requests go directly to your provider. Otherwise Vanity forwards them to Gemini or Groq. Network tools also send requests to the selected services.</p>
           </Section>
 
           {/* Information We Collect */}
@@ -85,7 +83,7 @@ export function PrivacyPolicy() {
 
             <SubSection title="3. Local Storage">
               <p>
-                We use your browser's local storage to save non-sensitive preferences. This data never leaves your browser and is not transmitted to any server.
+                This browser stores recent tools and any provider keys you choose to save. AI requests use the saved key for the selected provider. Remove keys in AI Keys on shared devices.
               </p>
             </SubSection>
           </Section>

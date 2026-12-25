@@ -8,7 +8,7 @@
 <p align="center">
   <img src="https://img.shields.io/badge/React-19-61DAFB?style=flat-square&logo=react&logoColor=white" alt="React 19" />
   <img src="https://img.shields.io/badge/TypeScript-6.0-3178C6?style=flat-square&logo=typescript&logoColor=white" alt="TypeScript" />
-  <img src="https://img.shields.io/badge/Vite-8.0-646CFF?style=flat-square&logo=vite&logoColor=white" alt="Vite" />
+  <img src="https://img.shields.io/badge/Vite-6.4-646CFF?style=flat-square&logo=vite&logoColor=white" alt="Vite" />
   <img src="https://img.shields.io/badge/Tailwind_CSS-3.4-06B6D4?style=flat-square&logo=tailwindcss&logoColor=white" alt="Tailwind CSS" />
   <img src="https://img.shields.io/badge/Fabric.js-7.2-orange?style=flat-square" alt="Fabric.js" />
   <img src="https://img.shields.io/badge/pdf--lib-1.17-red?style=flat-square" alt="pdf-lib" />
@@ -17,8 +17,8 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/Build-Passing-brightgreen?style=flat-square" alt="Build" />
-  <img src="https://img.shields.io/badge/Client--Side-100%25-blueviolet?style=flat-square" alt="Client-Side" />
-  <img src="https://img.shields.io/badge/Privacy-Zero%20Upload-success?style=flat-square" alt="Privacy" />
+  <img src="https://img.shields.io/badge/Browser--First-Local-blueviolet?style=flat-square" alt="Client-Side" />
+  <img src="https://img.shields.io/badge/AI-Online-success?style=flat-square" alt="Privacy" />
   <img src="https://img.shields.io/badge/AES--256-Encrypted-red?style=flat-square" alt="AES-256" />
 </p>
 
@@ -26,7 +26,7 @@
 
 ## About
 
-Vanity is a browser-first utility suite that replaces clunky desktop software and overpriced subscription sites. Its curated catalog focuses on 45 high-value tools for images, PDFs, video, text, and dev work, all running on your machine. Older routes remain available for existing bookmarks while the core tools receive the reliability work.
+Vanity is a browser-first utility suite that replaces clunky desktop software and overpriced subscription sites. Its curated catalog focuses on 45 high-value tools for images, PDFs, video, text, and dev work, with local file editing. AI actions send images or extracted text directly to a configured provider or through the Vanity server. Network tools contact external services. Older routes remain available for existing bookmarks while the core tools receive the reliability work.
 
 > **Your files stay yours.** Core file processing runs locally using Canvas, WebAssembly, Fabric.js, and browser file streams. PDF password encryption and decryption use QPDF WebAssembly in a dedicated browser worker, so Vercel or GitHub Pages can host the feature without a paid worker service.
 
@@ -141,13 +141,13 @@ Vanity is a browser-first utility suite that replaces clunky desktop software an
 | **Text Diff Checker** | Compares two texts and highlights differences. |
 | **Text Analyser** | Word count, reading time, and frequency analysis. |
 | **Data Format Studio** | Converts between TOML, YAML, CSV, and JSON. |
-| **String Case Converter** | Converts between camelCase, snake_case, PascalCase. |
+| **Case Converter · Text and code** | Converts between camelCase, snake_case, PascalCase. |
 | **Lorem Ipsum Studio** | Generates customizable placeholder text. |
 | **Word Frequency Counter** | Analyzes text and visualizes word distribution. |
 | **Number Base Converter** | Live conversion between decimal, binary, hex, octal. |
 | **Data Forge** | Generates synthetic datasets with SQL/JSON/CSV export. |
 | **Unicode Explorer** | Inspects code points, categories, and byte encodings. |
-| **Name Case Formatter** | Bulk-fixes name casing with prefix support. |
+| **Case Converter · Names** | Bulk-fixes name casing with prefix support. |
 | **Table to Markdown / HTML** | Converts CSV or spreadsheet data into tables. |
 | **README Previewer** | Previews GitHub READMEs with templates and badges. |
 | **Serverless Pastebin** | Shares text snippets via encrypted URL fragments. |
@@ -158,7 +158,7 @@ Vanity is a browser-first utility suite that replaces clunky desktop software an
 |---|---|
 | **DNS Lookup** | Checks A, AAAA, MX, TXT records via Cloudflare DNS. |
 | **IP Lookup** | Gets geolocation, ASN, and ISP info for any IP. |
-| **SSL Checker** | Verifies SSL certificates, expiry dates, and issuers. |
+| **SSL Checker** | Shows public certificate records, including reported issuers and expiry dates. It does not check the live connection. |
 | **User Agent Parser** | Breaks down UA strings into browser, OS, device. |
 | **Subnet Calculator** | CIDR calculations, host ranges, subnet masks. |
 | **Link Shortener** | Creates short links via public anonymizing services. |
@@ -227,7 +227,7 @@ src/
 
 ## Getting Started
 
-**Requirements:** Node.js ≥ 18, npm ≥ 9
+**Requirements:** Node.js ≥ 22, npm ≥ 9
 
 ```bash
 git clone https://github.com/YumiNoona/Vanity.git
@@ -238,7 +238,9 @@ npm run dev
 
 Open [http://localhost:5173](http://localhost:5173).
 
-> `qpdf` is needed only for PDF password features.
+> PDF Passwords uses bundled QPDF WebAssembly. No native QPDF installation is required.
+
+For local AI, save a compatible provider key in AI Keys or set `GEMINI_API_KEY` or `GROQ_API_KEY` in the shell before starting Vite. Groq is text only. Override the Gemini model with `GEMINI_MODEL` on the server and `VITE_GEMINI_MODEL` for browser requests. Use `VITE_CLAUDE_MODEL` for Claude. Never put secret keys in VITE variables.
 
 ---
 
@@ -261,6 +263,16 @@ Vanity is and will always be free. No ads, no tracking, no data selling. If you 
 - **UPI**: `rushikeshingale2001@okicici`
 
 ---
+
+## Testing
+
+Run `npm run check` for catalog validation, lint, the TypeScript production build and server syntax checks. Run `npm test` to build and run the browser suite with an installed Chrome browser. Set `BROWSER_CHANNEL=msedge` to use Microsoft Edge.
+
+The browser suite opens every catalog route and checks sample workflows using synthetic files and simulated AI responses. It blocks external network requests. Run `npm run test:all` to include the 55 legacy workflows and six featured media workflows.
+
+The extended suite downloads FFmpeg, background removal and OCR assets. It uses synthetic files and simulated AI, DNS, IP, certificate, HTTP header and link shortening responses. Currency conversion is tested with offline samples. No live provider credentials are required.
+
+To run the extended checks against the development server, set `TEST_URL` to its origin (for example `http://127.0.0.1:5173`) and run `node tests/legacy.mjs`. Use `ONLY` with a regular expression such as `^pdf/` to select a subset.
 
 ## Contributing
 

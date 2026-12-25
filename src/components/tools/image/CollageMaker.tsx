@@ -20,6 +20,7 @@ export function CollageMaker() {
   const [layout, setLayout] = useState<CollageLayout>("grid-2x2")
   const [gap, setGap] = useState(20)
   const [bgColor, setBgColor] = useState("#000000")
+  const [ready, setReady] = useState(false)
   const [isProcessing, setIsProcessing] = useState(false)
   const [hasSelection, setHasSelection] = useState(false)
   const [isLoading, setIsLoading] = useState(false)
@@ -48,10 +49,12 @@ export function CollageMaker() {
   useEffect(() => {
     if (images.length === 0 || !canvasRef.current) return
 
+    let cancelled = false
+    setReady(false)
     const initFabric = async () => {
       const fabricModule = await import("fabric")
       const fabric: any = fabricModule.default || fabricModule;
-      if (unmountedRef.current || !canvasRef.current) return
+      if (cancelled || unmountedRef.current || !canvasRef.current) return
 
       // Dispose existing
       if (fabricCanvas.current) {
@@ -82,10 +85,17 @@ export function CollageMaker() {
          if (unmountedRef.current || !fabricCanvas.current) break;
          await addImageToCanvas(imgData, fabric, fabricModule)
       }
+      if (!cancelled) setReady(true)
     }
 
-    initFabric()
+    initFabric().catch(() => {
+      if (!cancelled) {
+        toast.error("Could not load the collage images. Try another file.")
+        clearAll()
+      }
+    })
     return () => {
+      cancelled = true
       if (fabricCanvas.current) {
         fabricCanvas.current.dispose()
         fabricCanvas.current = null
@@ -94,8 +104,9 @@ export function CollageMaker() {
   }, [images.length === 0]) // Re-init only when going from 0 to >0
 
   const addImageToCanvas = async (imgData: CollageImage, fabric: any, fabricModule: any) => {
-    if (!fabricCanvas.current) return
-    
+    const canvas = fabricCanvas.current
+    if (!canvas) return
+
     const ImageClass = fabric.FabricImage || fabricModule.FabricImage || fabric.Image || fabricModule.Image;
     
     let img: any;
@@ -112,9 +123,10 @@ export function CollageMaker() {
       borderColor: '#F59E0B',
       padding: 10
     })
+    if (canvas !== fabricCanvas.current || !imagesRef.current.some(item => item.id === imgData.id)) return
     img.customId = imgData.id
-    fabricCanvas.current.add(img)
-    fabricCanvas.current.renderAll()
+    canvas.add(img)
+    canvas.renderAll()
   }
 
   const handleDrop = async (files: File[]) => {
@@ -192,8 +204,10 @@ export function CollageMaker() {
   }, [layout, gap])
 
   useEffect(() => {
-    if (layout !== "free") applyLayout()
-  }, [layout, gap, images.length, applyLayout])
+    if (!ready || !fabricCanvas.current || isLoading) return
+    fabricCanvas.current.backgroundColor = bgColor
+    applyLayout()
+  }, [ready, isLoading, bgColor, images.length, applyLayout])
 
   const removeImage = (id: string) => {
     if (fabricCanvas.current) {
@@ -223,7 +237,7 @@ export function CollageMaker() {
     if (!fabricCanvas.current) return
     setIsProcessing(true)
     try {
-      const blob = await exportCanvas(fabricCanvas.current)
+      const blob = await exportCanvas(fabricCanvas.current.toCanvasElement())
       if (blob) {
         downloadBlob(blob, `vanity-collage-${Date.now()}.png`)
         toast.success("Collage exported!")
@@ -325,7 +339,7 @@ export function CollageMaker() {
             <div className="space-y-3 pt-6 border-t border-white/5">
                <button 
                  onClick={handleDownload} 
-                 disabled={isProcessing}
+                 disabled={isProcessing || isLoading || !ready}
                  className="w-full py-5 bg-primary text-primary-foreground font-black uppercase tracking-widest text-xs rounded-2xl flex items-center justify-center gap-3 shadow-2xl shadow-primary/30 hover:scale-[1.02] active:scale-95 transition-all disabled:opacity-50"
                >
                  {isProcessing ? <RefreshCw className="w-5 h-5 animate-spin" /> : <Download className="w-5 h-5" />}

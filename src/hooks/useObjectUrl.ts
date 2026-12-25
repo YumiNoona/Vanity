@@ -1,81 +1,46 @@
-import { useState, useEffect, useCallback } from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
 
-/**
- * Manages Object URLs with automatic cleanup to prevent memory leaks.
- * Call setUrl(blob) to create a new URL and auto-revoke the previous one.
- */
-export function useObjectUrl() {
-  const [url, setUrlState] = useState<string | null>(null)
-
-  // Revoke previous URL whenever a new one is set
-  const setUrl = useCallback((blobOrNull: Blob | null) => {
-    setUrlState(prev => {
-      if (prev) URL.revokeObjectURL(prev)
-      if (!blobOrNull) return null
-      return URL.createObjectURL(blobOrNull)
-    })
-  }, [])
-
-  // Revoke on unmount
-  useEffect(() => {
-    return () => {
-      setUrlState(prev => {
-        if (prev) URL.revokeObjectURL(prev)
-        return null
-      })
-    }
-  }, [])
-
-  const clear = useCallback(() => {
-    setUrlState(prev => {
-      if (prev) URL.revokeObjectURL(prev)
-      return null
-    })
-  }, [])
-
-  return { url, setUrl, clear }
-}
-
-/**
- * Manages Multiple Object URLs with automatic cleanup.
- */
 export function useObjectUrls() {
-  const [urls, setUrlsState] = useState<string[]>([])
-
-  const setUrls = useCallback((blobs: (Blob | File)[]) => {
-    setUrlsState(prev => {
-      prev.forEach(u => URL.revokeObjectURL(u))
-      return blobs.map(b => URL.createObjectURL(b))
-    })
+  const owned = useRef<string[]>([])
+  const mounted = useRef(true)
+  const [urls, setList] = useState<string[]>([])
+  const release = useCallback(() => {
+    owned.current.forEach(url => URL.revokeObjectURL(url))
+    owned.current = []
   }, [])
+  useEffect(() => {
+    mounted.current = true
+    return () => {
+      mounted.current = false
+      release()
+    }
+  }, [release])
 
-  const clear = useCallback(() => {
-    setUrlsState(prev => {
-      prev.forEach(u => URL.revokeObjectURL(u))
-      return []
-    })
-  }, [])
-
-  const addUrl = useCallback((blob: Blob | File) => {
-    const url = URL.createObjectURL(blob)
-    setUrlsState(prev => [...prev, url])
+  const setUrls = useCallback((files: Blob[]) => {
+    if (!mounted.current) return
+    release()
+    owned.current = files.map(file => URL.createObjectURL(file))
+    setList(owned.current)
+  }, [release])
+  const clear = useCallback(() => setUrls([]), [setUrls])
+  const addUrl = useCallback((file: Blob) => {
+    if (!mounted.current) return ""
+    const url = URL.createObjectURL(file)
+    owned.current = [...owned.current, url]
+    setList(owned.current)
     return url
   }, [])
-
   const removeUrl = useCallback((url: string) => {
+    if (!owned.current.includes(url)) return
     URL.revokeObjectURL(url)
-    setUrlsState(prev => prev.filter(u => u !== url))
+    owned.current = owned.current.filter(item => item !== url)
+    setList(owned.current)
   }, [])
-
-  // Revoke on unmount
-  useEffect(() => {
-    return () => {
-      setUrlsState(prev => {
-        prev.forEach(u => URL.revokeObjectURL(u))
-        return []
-      })
-    }
-  }, [])
-
   return { urls, setUrls, addUrl, removeUrl, clear }
+}
+
+export function useObjectUrl() {
+  const { urls, setUrls, clear } = useObjectUrls()
+  const setUrl = useCallback((file: Blob | null) => setUrls(file ? [file] : []), [setUrls])
+  return { url: urls.at(0) ?? null, setUrl, clear }
 }

@@ -4,9 +4,11 @@ import { ToolLayout } from "@/components/layout/ToolLayout"
 
 export function SubnetCalculator() {
   const [ip, setIp] = useState("192.168.1.0")
-  const [cidr, setCidr] = useState<number>(24)
+  const [prefix, setPrefix] = useState("24")
+  const cidr = prefix === "" ? NaN : Number(prefix)
 
   const calc = useMemo(() => {
+    if (!Number.isInteger(cidr) || cidr < 0 || cidr > 32 || !/^\d{1,3}(\.\d{1,3}){3}$/.test(ip)) return null
     const parts = ip.split('.').map(Number)
     if (parts.length !== 4 || parts.some(n => isNaN(n) || n < 0 || n > 255)) return null
 
@@ -53,8 +55,8 @@ export function SubnetCalculator() {
                  type="number"
                  min={0}
                  max={32}
-                 value={cidr} 
-                 onChange={e => setCidr(parseInt(e.target.value) || 0)} 
+                 value={prefix}
+                 onChange={e => setPrefix(e.target.value)}
                  className="w-full bg-black/40 border border-white/10 rounded-xl p-4 font-mono text-xl outline-none focus:border-primary/50 text-white text-center" 
                />
             </div>
@@ -64,8 +66,8 @@ export function SubnetCalculator() {
               type="range" 
               min={0} 
               max={32} 
-              value={cidr} 
-              onChange={e => setCidr(parseInt(e.target.value))} 
+              value={Number.isFinite(cidr) ? cidr : 0}
+              onChange={e => setPrefix(e.target.value)}
               className="w-full accent-primary" 
             />
           </div>
@@ -106,7 +108,7 @@ export function SubnetCalculator() {
           </div>
         ) : (
           <div className="p-8 text-center text-muted-foreground italic border border-white/5 rounded-3xl bg-black/10">
-            Enter a valid IPv4 address to calculate subnet details.
+            Enter a valid IPv4 address and an integer prefix from 0 to 32.
           </div>
         )}
       </div>

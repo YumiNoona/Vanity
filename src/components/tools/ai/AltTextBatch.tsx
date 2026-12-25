@@ -17,7 +17,7 @@ interface ProcessedAltText {
 import { useObjectUrl, useObjectUrls } from "@/hooks/useObjectUrl"
 
 export function AltTextBatch({ embedded = false }: { embedded?: boolean }) {
-  const activeProvider = useActiveProvider()
+  const activeProvider = useActiveProvider(true)
   const [queue, setQueue] = useState<File[]>([])
   const [results, setResults] = useState<ProcessedAltText[]>([])
   const { urls, addUrl, removeUrl, clear: clearUrls } = useObjectUrls()
@@ -30,6 +30,7 @@ export function AltTextBatch({ embedded = false }: { embedded?: boolean }) {
   const isMountedRef = useRef(true)
 
   useEffect(() => {
+    isMountedRef.current = true
     return () => {
       isMountedRef.current = false
       requestControllerRef.current?.abort()
@@ -200,7 +201,7 @@ Return ONLY the raw string. No markdown.`
             <div className="glass-panel p-6 rounded-3xl space-y-6 border-pink-500/20 bg-black/40">
                <h3 className="text-lg font-bold text-white font-syne mb-2">Sequential Processing</h3>
                <p className="text-sm text-muted-foreground leading-relaxed mb-6">
-                  Images are processed individually by AI sequentially to maintain predictable token usage.
+                  Starting the batch sends each image to {activeProvider}.
                </p>
 
                <div className="pt-2">

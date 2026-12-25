@@ -134,7 +134,7 @@ export function AudioWaveform() {
        await ffmpeg.writeFile(inputName, await fetchFile(file))
        
        // Re-encode to WAV for reliability across input formats.
-       await ffmpeg.exec([
+       const status = await ffmpeg.exec([
          "-ss", startTime.toFixed(3),
          "-to", endTime.toFixed(3),
          "-i", inputName,
@@ -144,6 +144,7 @@ export function AudioWaveform() {
          outName
        ])
 
+       if (status !== 0) throw new Error("Audio conversion failed")
        const data = await ffmpeg.readFile(outName)
        const blob = new Blob([data as any], { type: "audio/wav" })
        setTrimmedUrl(blob)
@@ -163,7 +164,8 @@ export function AudioWaveform() {
   }
 
   const handleDragUpdate = useCallback((clientX: number, handle: 'start' | 'end') => {
-    if (!containerRef.current) return
+    if (!containerRef.current || isTrimming) return
+    clearTrimmedUrl()
     const rect = containerRef.current.getBoundingClientRect()
     const pct = Math.max(0, Math.min((clientX - rect.left) / rect.width, 1))
 
@@ -172,7 +174,7 @@ export function AudioWaveform() {
     } else {
        if (pct > trimStart + 0.05) setTrimEnd(pct)
     }
-  }, [trimEnd, trimStart])
+  }, [trimEnd, trimStart, isTrimming, clearTrimmedUrl])
 
   const [activeHandle, setActiveHandle] = useState<'start' | 'end' | null>(null)
 
@@ -314,7 +316,7 @@ export function AudioWaveform() {
               ) : (
                  <a 
                    href={trimmedUrl}
-                   download={`vanity-trim-${file.name}`}
+                   download={`vanity-trim-${file.name.replace(/\.[^.]+$/, "")}.wav`}
                    className="flex-1 py-2 bg-primary text-primary-foreground rounded-lg flex items-center justify-center gap-2 font-bold transition-all shadow-[0_0_20px_rgba(var(--primary),0.4)]"
                  >
                    <Download className="w-5 h-5" /> Export

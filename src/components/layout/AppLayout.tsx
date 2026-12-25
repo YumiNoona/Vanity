@@ -1,5 +1,5 @@
 import React, { useEffect } from "react"
-import { Outlet, Link, useLocation } from "react-router-dom"
+import { Outlet, Link, useLocation, useNavigationType } from "react-router-dom"
 import { Navbar } from "./Navbar"
 import { Sidebar } from "./Sidebar"
 import { Heart } from "lucide-react"
@@ -12,6 +12,17 @@ export function AppLayout() {
   const [isDonateOpen, setIsDonateOpen] = React.useState(false)
   const [isContactOpen, setIsContactOpen] = React.useState(false)
   const location = useLocation()
+  const navigation = useNavigationType()
+  const main = React.useRef<HTMLElement>(null)
+  const positions = React.useRef(new Map<string, number>())
+  React.useLayoutEffect(() => {
+    const panel = main.current!
+    panel.scrollTop = navigation === "POP" ? positions.current.get(location.key) ?? 0 : 0
+    if (navigation !== "POP") panel.focus({ preventScroll: true })
+    const remember = () => positions.current.set(location.key, panel.scrollTop)
+    panel.addEventListener("scroll", remember)
+    return () => panel.removeEventListener("scroll", remember)
+  }, [location.key, navigation])
 
   useEffect(() => {
     // Preload Donate QR Code to ensure instant visibility
@@ -30,7 +41,7 @@ export function AppLayout() {
       document.title = "Vanity — Every Tool You Need. Always Free."
       const metaDescription = document.querySelector('meta[name="description"]')
       if (metaDescription) {
-        metaDescription.setAttribute("content", "Privacy-first utilities for images, PDFs, developer tools, and video. 100% browser-based. Zero server uploads.")
+        metaDescription.setAttribute("content", "Privacy-first utilities for images, PDFs, developer tools, and video. Local editing with optional online services.")
       }
     } else {
       document.title = "Vanity"
@@ -47,7 +58,7 @@ export function AppLayout() {
       <div className="flex flex-1 overflow-hidden">
         <Sidebar />
         
-        <main className="flex-1 overflow-y-auto relative p-4 md:p-8 custom-scrollbar">
+        <main ref={main} tabIndex={-1} className="flex-1 overflow-y-auto relative p-4 md:p-8 custom-scrollbar">
           <div className="max-w-7xl mx-auto min-h-full flex flex-col">
              <div className="flex-1">
                 <Outlet />

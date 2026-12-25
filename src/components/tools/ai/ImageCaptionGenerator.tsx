@@ -12,7 +12,7 @@ import { useObjectUrl } from "@/hooks/useObjectUrl"
 import { useCopyToClipboard } from "@/hooks/useCopyToClipboard"
 
 export function ImageCaptionGenerator() {
-  const activeProvider = useActiveProvider()
+  const activeProvider = useActiveProvider(true)
   const [file, setFile] = useState<File | null>(null)
   const { url: imgUrl, setUrl: setImgUrl, clear: clearImgUrl } = useObjectUrl()
   

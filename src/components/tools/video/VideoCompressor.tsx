@@ -60,7 +60,7 @@ export function VideoCompressor() {
       toast.success("Video compressed successfully!")
     } catch (error) {
       console.error(error)
-      toast.error("Compression failed. Ensure COOP/COEP headers are set.")
+      toast.error("Compression failed. Check your connection and input format.")
     } finally {
       finishProcessing()
     }
@@ -70,7 +70,7 @@ export function VideoCompressor() {
     if (!resultUrl) return
     const a = document.createElement("a")
     a.href = resultUrl
-    a.download = `vanity-compressed-${file?.name}`
+    a.download = `vanity-compressed-${file?.name.replace(/\.[^.]+$/, "")}.mp4`
     a.click()
   }
 
@@ -105,7 +105,7 @@ export function VideoCompressor() {
                    </div>
                    <div className="space-y-1">
                       <p className="text-lg font-bold text-white font-syne tracking-tight">Compacting Video...</p>
-                      <p className="text-xs text-muted-foreground uppercase tracking-widest">{progress}% - FFMPEG Multi-threaded</p>
+                      <p className="text-xs text-muted-foreground uppercase tracking-widest">{progress}% - FFmpeg</p>
                    </div>
                 </div>
               ) : resultUrl ? (
@@ -116,7 +116,7 @@ export function VideoCompressor() {
                    <div className="space-y-2">
                       <h2 className="text-4xl font-bold font-syne text-white">Encoding Complete</h2>
                       <p className="text-muted-foreground">
-                        Size reduced to <strong>{(resultSize / 1024 / 1024).toFixed(2)} MB</strong>.
+                        {file.size > resultSize ? "Size reduced to" : "Output size"} <strong>{(resultSize / 1024 / 1024).toFixed(2)} MB</strong>.
                       </p>
                    </div>
                    <button 

@@ -12,12 +12,17 @@ export function TimestampConverter() {
   const [startDate, setStartDate] = useState(new Date().toISOString().split('T')[0])
   const [endDate, setEndDate] = useState(new Date(Date.now() + 86400000 * 7).toISOString().split('T')[0])
 
+  const [unit, setUnit] = useState<"seconds" | "milliseconds">("seconds")
   const dateObj = useMemo(() => {
-    const val = parseInt(epoch, 10)
-    if (isNaN(val)) return new Date(NaN)
-    const factor = epoch.length > 12 ? 1 : epoch.length > 10 ? 1 : 1000
-    return new Date(val * factor)
-  }, [epoch])
+    if (!/^-?\d+$/.test(epoch)) return new Date(NaN)
+    return new Date(Number(epoch) * (unit === "seconds" ? 1000 : 1))
+  }, [epoch, unit])
+  const changeUnit = (next: typeof unit) => {
+    if (Number.isFinite(dateObj.getTime())) {
+      setEpoch(String(next === "seconds" ? Math.floor(dateObj.getTime() / 1000) : dateObj.getTime()))
+    }
+    setUnit(next)
+  }
 
   const businessDays = useMemo(() => {
     const start = new Date(startDate)
@@ -27,9 +32,9 @@ export function TimestampConverter() {
     let count = 0
     const cur = new Date(start)
     while (cur <= end) {
-      const day = cur.getDay()
+      const day = cur.getUTCDay()
       if (day !== 0 && day !== 6) count++
-      cur.setDate(cur.getDate() + 1)
+      cur.setUTCDate(cur.getUTCDate() + 1)
     }
     return count
   }, [startDate, endDate])
@@ -54,27 +59,33 @@ export function TimestampConverter() {
           <div className="glass-panel p-8 rounded-3xl border border-white/5 bg-black/20 space-y-8">
             <div className="space-y-6">
               <div className="flex items-center justify-between">
-                 <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Unix Epoch Timestamp</label>
-                 <button onClick={() => setEpoch(Math.floor(Date.now() / 1000).toString())} className="text-[10px] font-black uppercase text-primary hover:scale-105 transition-all flex items-center gap-2">
+                 <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Unix timestamp ({unit})</label>
+                 <button onClick={() => setEpoch(String(unit === "seconds" ? Math.floor(Date.now() / 1000) : Date.now()))} className="text-[10px] font-black uppercase text-primary hover:scale-105 transition-all flex items-center gap-2">
                    <RefreshCcw className="w-3.5 h-3.5" /> Now
                  </button>
               </div>
               <div className="relative group">
-                <input type="text" value={epoch} onChange={(e) => setEpoch(e.target.value.replace(/[^0-9]/g, ''))} className="w-full bg-black/40 border border-white/10 rounded-2xl p-8 font-mono text-4xl text-white outline-none focus:border-primary/50 transition-all text-center" />
+                <input type="text" value={epoch} onChange={e => {
+                   const next = e.target.value
+                   if (!/^-?\d*$/.test(next)) return
+                   if (next.replace("-", "").length >= 12) setUnit("milliseconds")
+                   else if (next.length === 0) setUnit("seconds")
+                   setEpoch(next)
+                 }} className="w-full bg-black/40 border border-white/10 rounded-2xl p-8 font-mono text-4xl text-white outline-none focus:border-primary/50 transition-all text-center" />
                 <button onClick={() => copy(epoch, 'epoch')} className="absolute right-4 top-1/2 -translate-y-1/2 p-3 bg-white/5 hover:bg-white/10 rounded-xl transition-all">
                   {copiedId === 'epoch' ? <CheckCircle className="w-5 h-5 text-emerald-500" /> : <Copy className="w-5 h-5" />}
                 </button>
               </div>
               <div className="flex gap-2 justify-center">
-                 <button onClick={() => setEpoch(Math.floor(dateObj.getTime() / 1000).toString())} className="px-6 py-2 bg-white/5 border border-white/10 rounded-xl text-[10px] font-black uppercase tracking-widest hover:bg-primary/20 hover:text-primary transition-all">Seconds</button>
-                 <button onClick={() => setEpoch(dateObj.getTime().toString())} className="px-6 py-2 bg-white/5 border border-white/10 rounded-xl text-[10px] font-black uppercase tracking-widest hover:bg-primary/20 hover:text-primary transition-all">Milliseconds</button>
+                 <button aria-pressed={unit === "seconds"} onClick={() => changeUnit("seconds")} className="px-6 py-2 bg-white/5 border border-white/10 rounded-xl text-[10px] font-black uppercase tracking-widest hover:bg-primary/20 hover:text-primary transition-all">Seconds</button>
+                 <button aria-pressed={unit === "milliseconds"} onClick={() => changeUnit("milliseconds")} className="px-6 py-2 bg-white/5 border border-white/10 rounded-xl text-[10px] font-black uppercase tracking-widest hover:bg-primary/20 hover:text-primary transition-all">Milliseconds</button>
               </div>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-8 border-t border-white/5">
                <div className="space-y-3">
                   <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Date Picker (Local)</label>
-                  <input type="datetime-local" value={!isNaN(dateObj.getTime()) ? new Date(dateObj.getTime() - dateObj.getTimezoneOffset() * 60000).toISOString().slice(0, 16) : ""} onChange={(e) => setEpoch(Math.floor(new Date(e.target.value).getTime() / 1000).toString())} className="w-full bg-black/40 border border-white/10 rounded-2xl p-4 font-mono text-sm text-white outline-none focus:border-primary" />
+                  <input type="datetime-local" value={!isNaN(dateObj.getTime()) ? new Date(dateObj.getTime() - dateObj.getTimezoneOffset() * 60000).toISOString().slice(0, 16) : ""} onChange={e => setEpoch(e.target.value ? String(Math.floor(new Date(e.target.value).getTime() / (unit === "seconds" ? 1000 : 1))) : "")} className="w-full bg-black/40 border border-white/10 rounded-2xl p-4 font-mono text-sm text-white outline-none focus:border-primary" />
                </div>
                <div className="space-y-3">
                   <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">ISO String</label>

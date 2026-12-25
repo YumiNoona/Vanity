@@ -1,5 +1,5 @@
 import React, { useState } from "react"
-import { motion, AnimatePresence } from "framer-motion"
+import { Modal } from "./Modal"
 import { X, Mail, Copy, CheckCircle, MessageSquare, Lightbulb, HelpCircle } from "lucide-react"
 import { toast } from "sonner"
 import { useCopyToClipboard } from "@/hooks/useCopyToClipboard"
@@ -36,28 +36,10 @@ export function ContactModal({ isOpen, onClose }: ContactModalProps) {
   ]
 
   return (
-    <AnimatePresence>
-      {isOpen && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 sm:p-6">
-          {/* Backdrop */}
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            onClick={onClose}
-            className="absolute inset-0 bg-black/80 backdrop-blur-sm"
-          />
-
-          {/* Modal Content */}
-          <motion.div
-            initial={{ opacity: 0, scale: 0.9, y: 20 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.9, y: 20 }}
-            className="relative w-full max-w-lg overflow-hidden rounded-[2.5rem] border border-white/10 bg-[#0D0D0D] p-8 shadow-2xl"
-          >
+    isOpen && <Modal label="Get in Touch" onClose={onClose}>
             {/* Close Button */}
             <button
-              onClick={onClose}
+              aria-label="Close dialog" onClick={onClose}
               className="absolute right-6 top-6 p-2 text-muted-foreground hover:text-white transition-colors"
             >
               <X className="h-6 w-6" />
@@ -102,7 +84,7 @@ export function ContactModal({ isOpen, onClose }: ContactModalProps) {
                       {email}
                     </code>
                     <button
-                      onClick={handleCopy}
+                      aria-label="Copy email address" onClick={handleCopy}
                       className="p-2 hover:bg-white/10 rounded-xl transition-colors text-muted-foreground hover:text-white"
                     >
                       {isCopied ? <CheckCircle className="h-5 w-5 text-green-400" /> : <Copy className="h-5 w-5" />}
@@ -119,9 +101,6 @@ export function ContactModal({ isOpen, onClose }: ContactModalProps) {
                 </a>
               </div>
             </div>
-          </motion.div>
-        </div>
-      )}
-    </AnimatePresence>
+    </Modal>
   )
 }

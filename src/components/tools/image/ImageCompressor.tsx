@@ -9,6 +9,10 @@ import { cn } from "@/lib/utils"
 import { downloadBlob } from "@/lib/canvas/export"
 import { PillToggle } from "@/components/shared/PillToggle"
 
+function outputName(file: File, blob: Blob) {
+  return blob === file ? file.name : file.name.replace(/\.[^/.]+$/, "") + ".jpg"
+}
+
 export function ImageCompressor() {
   const { validateFiles } = usePremium()
   const { url: resultUrl, setUrl: setResultUrl, clear: clearResultUrl } = useObjectUrl()
@@ -55,6 +59,7 @@ export function ImageCompressor() {
   const runIterativeCompress = async (file: File, targetKB: number) => {
     const targetBytes = targetKB * 1024
     const img = await loadImageFromFile(file)
+    if (file.size <= targetBytes) return file
     let scale = Math.min(1, Math.max(0.08, Math.sqrt(targetBytes / file.size) * 1.35))
     let bestUnderTarget: Blob | null = null
     let smallestBlob: Blob | null = null
@@ -150,16 +155,16 @@ export function ImageCompressor() {
   }
 
   const handleDownload = () => {
-    if (!resultBlob) return
-    downloadBlob(resultBlob, `vanity-compressed-${file?.name || "image.jpg"}`)
+    if (!resultBlob || !file) return
+    downloadBlob(resultBlob, `vanity-compressed-${outputName(file, resultBlob)}`)
   }
 
   const handleDownloadAllBulk = async () => {
     try {
       const JSZip = (await import("jszip")).default
       const zip = new JSZip()
-      bulkResults.forEach(res => {
-        zip.file(`compressed-${res.file.name.replace(/\.[^/.]+$/, ".jpg")}`, res.blob)
+      bulkResults.forEach((res, index) => {
+        zip.file(`compressed-${index + 1}-${outputName(res.file, res.blob)}`, res.blob)
       })
       const content = await zip.generateAsync({ type: "blob" })
       downloadBlob(content, "vanity-compressed-images.zip")
@@ -267,7 +272,7 @@ export function ImageCompressor() {
                   </div>
                   <div className="w-px h-8 bg-white/5" />
                   <div className="text-center">
-                    <p className="text-[8px] font-black uppercase text-primary">Compressed</p>
+                    <p className="text-[8px] font-black uppercase text-primary">{resultBlob === file ? "Already within target" : "Compressed"}</p>
                     <p className="text-lg font-mono font-bold text-white">{(resultBlob!.size / 1024).toFixed(1)} KB</p>
                   </div>
                   <div className="w-px h-8 bg-white/5" />
@@ -340,7 +345,7 @@ export function ImageCompressor() {
                       </div>
                     </div>
                     {res ? (
-                      <button onClick={() => downloadBlob(res.blob, `compressed-${res.file.name.replace(/\.[^/.]+$/, ".jpg")}`)} className="px-4 py-2 bg-emerald-500/20 text-emerald-400 hover:bg-emerald-500 hover:text-black font-bold text-[10px] rounded-lg transition-all uppercase">Download</button>
+                      <button onClick={() => downloadBlob(res.blob, `compressed-${outputName(res.file, res.blob)}`)} className="px-4 py-2 bg-emerald-500/20 text-emerald-400 hover:bg-emerald-500 hover:text-black font-bold text-[10px] rounded-lg transition-all uppercase">Download</button>
                     ) : !isBulkProcessing && (
                       <button onClick={() => removeBulkFile(f.name)} className="p-2 text-muted-foreground hover:text-red-400 transition-colors"><Trash2 className="w-4 h-4" /></button>
                     )}

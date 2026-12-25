@@ -16,7 +16,7 @@ export function AiAltTextWriter({ embedded = false }: { embedded?: boolean }) {
   const [isProcessing, setIsProcessing] = useState(false)
   const [altText, setAltText] = useState("")
   const { isCopied: copied, copy } = useCopyToClipboard()
-  const activeProvider = useActiveProvider()
+  const activeProvider = useActiveProvider(true)
   const { isRunning, run } = useAIVisionTask()
 
   const handleDrop = (files: File[]) => {
@@ -132,7 +132,7 @@ export function AiAltTextWriter({ embedded = false }: { embedded?: boolean }) {
            <div className="p-6 bg-white/[0.02] border border-white/5 rounded-2xl flex items-center gap-4">
               <Info className="w-5 h-5 text-primary shrink-0" />
               <p className="text-sm text-muted-foreground leading-relaxed">
-                  Your image is transmitted securely to the AI provider. No intermediate servers are used, satisfying our commitment to maximum privacy.
+                  Generate sends your image to {activeProvider}.
                </p>
            </div>
         </div>

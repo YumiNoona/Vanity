@@ -18,7 +18,7 @@ export function AIProviderHint({ className }: { className?: string }) {
           <Link to="/tools/ai/providers" className="text-primary hover:underline font-semibold">
             Settings / AI Keys
           </Link>{" "}
-          or use the built-in free tier automatically.
+          for direct requests. Without a compatible key, Vanity forwards your input to an AI provider.
         </p>
       </div>
     </div>

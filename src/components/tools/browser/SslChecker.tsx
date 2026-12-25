@@ -11,7 +11,6 @@ interface SslData {
   validTo: string
   daysLeft: number
   isExpired: boolean
-  protocol: string
 }
 
 export function SslChecker() {
@@ -26,24 +25,23 @@ export function SslChecker() {
 
     try {
       const cleanDomain = domain.replace(/https?:\/\//, "").split("/")[0]
-      // Using a specialized SSL checker API (simulated here for privacy/local first but could point to a real endpoint)
-      // Note: Real SSL checking requires a server-side proxy.
-      const response = await fetch(`https://api.certspotter.com/v1/issuances?domain=${cleanDomain}&include_subdomains=true&expand=dns_names`)
+      const response = await fetch(`https://api.certspotter.com/v1/issuances?domain=${encodeURIComponent(cleanDomain)}&expand=issuer`)
+      if (!response.ok) throw new Error("Certificate lookup unavailable")
       const data = await response.json()
-
-      if (data && data.length > 0) {
-        const cert = data[0]
+      if (Array.isArray(data) && data.length) {
+        const cert = data.filter(item => Number.isFinite(Date.parse(item.not_after)))
+          .sort((a, b) => Date.parse(b.not_after) - Date.parse(a.not_after))[0]
         const expiry = new Date(cert.not_after)
         const days = Math.floor((expiry.getTime() - Date.now()) / (1000 * 60 * 60 * 24))
         
         setResult({
           host: cleanDomain,
-          issuer: "Cloudflare / Let's Encrypt", // Simplified for demo
+          issuer: cert.issuer?.name || "Not reported",
           validFrom: new Date(cert.not_before).toLocaleDateString(),
           validTo: expiry.toLocaleDateString(),
           daysLeft: days,
           isExpired: days < 0,
-          protocol: "TLS 1.3"
+
         })
         toast.success("SSL Certificate retrieved")
       } else {
@@ -59,7 +57,7 @@ export function SslChecker() {
   return (
     <ToolLayout
       title="SSL Checker"
-      description="Verify SSL certificate validity, issuer, and expiration dates for any domain."
+      description="View the latest expiry in public certificate records. This does not verify the live connection."
       icon={Lock}
       centered={true}
       maxWidth="max-w-6xl"
@@ -96,7 +94,7 @@ export function SslChecker() {
                    <div className="p-2 bg-emerald-500/10 rounded-lg text-emerald-500">
                       <CheckCircle2 className="w-5 h-5" />
                    </div>
-                   <span className="text-[10px] font-black uppercase tracking-widest text-emerald-500">Secure</span>
+                   <span className="text-[10px] font-black uppercase tracking-widest text-emerald-500">{result.isExpired ? "Expired" : "Certificate record"}</span>
                 </div>
                 <div>
                    <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Domain</p>
@@ -112,7 +110,7 @@ export function SslChecker() {
                    <span className={cn(
                      "text-[10px] font-black uppercase tracking-widest",
                      result.daysLeft < 30 ? "text-amber-500" : "text-blue-500"
-                   )}>{result.daysLeft} Days Left</span>
+                   )}>{result.isExpired ? "Expired" : `${result.daysLeft} days left`}</span>
                 </div>
                 <div>
                    <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Expires On</p>
@@ -125,7 +123,7 @@ export function SslChecker() {
                    <div className="p-2 bg-purple-500/10 rounded-lg text-purple-500">
                       <ShieldCheck className="w-5 h-5" />
                    </div>
-                   <span className="text-[10px] font-black uppercase tracking-widest text-purple-500">{result.protocol}</span>
+                   <span className="text-[10px] font-black uppercase tracking-widest text-purple-500">Issued {result.validFrom}</span>
                 </div>
                 <div>
                    <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Issuer</p>

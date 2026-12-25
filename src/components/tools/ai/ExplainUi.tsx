@@ -16,7 +16,7 @@ interface UiBreakdown {
 import { useObjectUrl } from "@/hooks/useObjectUrl"
 
 export function ExplainUi() {
-  const activeProvider = useActiveProvider()
+  const activeProvider = useActiveProvider(true)
   const [file, setFile] = useState<File | null>(null)
   const { url: imgUrl, setUrl: setImgUrl, clear: clearImgUrl } = useObjectUrl()
   

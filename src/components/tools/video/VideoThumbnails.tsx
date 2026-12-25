@@ -57,6 +57,7 @@ export function VideoThumbnails() {
   }
 
   useEffect(() => {
+    isUnmountedRef.current = false
     const video = videoRef.current
     return () => {
       isUnmountedRef.current = true
@@ -150,6 +151,8 @@ export function VideoThumbnails() {
 
   return (
     <ToolLayout title="Video Grid Extractor" description={file.name} icon={ImagePlay} centered={true} maxWidth="max-w-6xl">
+      <video hidden muted playsInline preload="auto" ref={videoRef} src={videoUrl} />
+      <canvas hidden ref={canvasRef} />
 
       <div className="glass-panel p-6 sm:p-8 rounded-3xl space-y-8 border-indigo-500/10">
          
@@ -158,9 +161,9 @@ export function VideoThumbnails() {
                <label className="text-xs font-bold uppercase tracking-widest text-muted-foreground mb-2 block">Frame Count</label>
                <input 
                  type="range"
-                 min="3" max="24"
+                 min="3" max="24" disabled={isExtracting}
                  value={frameCount}
-                 onChange={(e) => setFrameCount(Number(e.target.value))}
+                 onChange={e => { clearThumbnails(); setFrameCount(Number(e.target.value)) }}
                  className="w-full accent-indigo-500"
                />
                <div className="text-xs text-muted-foreground text-right mt-1 font-mono">{frameCount} frames</div>
@@ -182,6 +185,7 @@ export function VideoThumbnails() {
               <Download className="w-4 h-4" /> All
             </button>
             <button 
+              disabled={isExtracting}
               onClick={() => { setFile(null); clearVideoUrl(); clearThumbnails(); }}
               className="py-3 px-6 bg-white/5 text-white font-bold rounded-lg border border-white/10 transition-all text-xs"
             >

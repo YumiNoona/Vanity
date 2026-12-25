@@ -101,6 +101,8 @@ export function ReorderPdf() {
   }
 
   const removePage = (id: string) => {
+    if (isProcessing) return
+    clearResultUrl()
     setPages(pages.filter(p => p.id !== id))
   }
 
@@ -116,7 +118,7 @@ export function ReorderPdf() {
     <ToolLayout title="Reorder PDF" description={file?.name} icon={ListOrdered} centered={true}>
 
       <div className="glass-panel p-6 rounded-xl min-h-[400px]">
-        <Reorder.Group axis="y" values={pages} onReorder={setPages} className="space-y-3">
+        <Reorder.Group axis="y" values={pages} onReorder={next => { if (!isProcessing) { clearResultUrl(); setPages(next) } }} className="space-y-3">
           <AnimatePresence>
             {pages.map((p, idx) => (
               <Reorder.Item 
@@ -135,6 +137,7 @@ export function ReorderPdf() {
                    <p className="text-sm font-medium">Original Page #{p.index + 1}</p>
                 </div>
                 <button 
+                  disabled={isProcessing} aria-label={`Remove page ${p.index + 1}`}
                   onClick={(e) => { e.stopPropagation(); removePage(p.id); }}
                   className="p-2 hover:bg-destructive/20 text-muted-foreground hover:text-destructive rounded-lg transition-colors"
                 >

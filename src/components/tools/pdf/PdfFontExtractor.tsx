@@ -3,15 +3,14 @@ import { DropZone } from "@/components/shared/DropZone"
 import { Type, Download, AlertTriangle, CheckCircle, Search, RefreshCw, XCircle } from "lucide-react"
 import { ToolLayout, ToolUploadLayout } from "@/components/layout/ToolLayout"
 import { toast } from "sonner"
-import { useObjectUrl } from "@/hooks/useObjectUrl"
-import { setupPdfWorker } from "@/lib/pdf-worker"
+import { downloadBlob } from "@/lib/canvas/export"
 
-// pdfjs-dist is loaded dynamically in handleDrop
 export interface PdfFont {
   id: string
   name: string
   type: string
   isEmbedded: boolean
+  extension: string
   rawBuffer?: Uint8Array
 }
 
@@ -20,7 +19,7 @@ export function PdfFontExtractor() {
   const [isProcessing, setIsProcessing] = useState(false)
   const [fonts, setFonts] = useState<PdfFont[]>([])
   const [progress, setProgress] = useState(0)
-  const { setUrl: setResultUrl, clear: clearResultUrl } = useObjectUrl()
+
 
   const handleDrop = async (files: File[]) => {
     const uploadedFile = files[0]
@@ -35,58 +34,34 @@ export function PdfFontExtractor() {
     setProgress(0)
     
     try {
-      const pdfjsLib = await import("pdfjs-dist")
-      await setupPdfWorker()
-
-      const arrayBuffer = await pdfFile.arrayBuffer()
-      const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise
-      
+      const { PDFDocument, PDFName, PDFDict, PDFRawStream, decodePDFRawStream } = await import("pdf-lib")
+      const doc = await PDFDocument.load(await pdfFile.arrayBuffer())
       const foundFonts = new Map<string, PdfFont>()
-
-      for (let i = 1; i <= pdf.numPages; i++) {
-        const page = await pdf.getPage(i)
-        
-        // Force PDF.js to parse the font dictionaries and cache them internally
-        await page.getTextContent()
-        
-        // PDF.js internal object registries (casting to any safely read them)
-        const commonObjs: any = page.commonObjs
-        const objs: any = page.objs
-        
-        const extractFromRegistry = (registry: any) => {
-           if (!registry || !registry._objs) return
-           
-           Object.keys(registry._objs).forEach(key => {
-             const obj = registry._objs[key]
-             // obj usually contains { name: string, type: string, data: Uint8Array, ... } if it's a font
-             if (obj.data && obj.type && (obj.type.toLowerCase().includes("font") || obj.name)) {
-                
-                // Clean up name (PDF fonts often have 6-letter random prefixes like XBCDFG+FontName)
-                const rawName = obj.name || "Unknown_Font"
-                const cleanName = rawName.includes("+") ? rawName.split("+")[1] : rawName
-                
-                // Check if the binary stream is heavily attached (PDF.js attaches raw data to embedded fonts)
-                const isEmbedded = obj.data && obj.data.length > 0 && obj.data instanceof Uint8Array
-                
-                if (!foundFonts.has(cleanName)) {
-                   foundFonts.set(cleanName, {
-                      id: key,
-                      name: cleanName,
-                      type: obj.type || "Unknown Type",
-                      isEmbedded: !!isEmbedded,
-                      rawBuffer: isEmbedded ? obj.data : undefined
-                   })
-                }
-             }
-           })
+      const name = (dict: import("pdf-lib").PDFDict, key: string) =>
+        dict.lookupMaybe(PDFName.of(key), PDFName)?.decodeText()
+      for (const [ref, dict] of doc.context.enumerateIndirectObjects()) {
+        if (!(dict instanceof PDFDict) || name(dict, "Type") !== "Font") continue
+        const type = name(dict, "Subtype") || "Unknown"
+        // A Type0 wrapper points to a descendant font with the actual descriptor.
+        if (type === "Type0" && dict.has(PDFName.of("DescendantFonts"))) continue
+        const raw = name(dict, "BaseFont") || name(dict, "Name") || "Unnamed"
+        const descriptor = dict.lookupMaybe(PDFName.of("FontDescriptor"), PDFDict)
+        let rawBuffer: Uint8Array | undefined
+        let extension = "bin"
+        for (const key of ["FontFile2", "FontFile3", "FontFile"]) {
+          const stream = descriptor?.lookup(PDFName.of(key))
+          if (!(stream instanceof PDFRawStream)) continue
+          const subtype = name(stream.dict, "Subtype")
+          extension = key === "FontFile2" ? "ttf" : subtype === "OpenType" ? "otf" : subtype?.includes("Type0C") || subtype === "Type1C" ? "cff" : "bin"
+          try { rawBuffer = decodePDFRawStream(stream).decode() } catch { /* Unsupported compression */ }
+          break
         }
-
-        extractFromRegistry(commonObjs)
-        extractFromRegistry(objs)
-
-        setProgress(Math.round((i / pdf.numPages) * 100))
+        foundFonts.set(ref.toString(), {
+          id: ref.toString(), name: raw.replace(/^[A-Z]{6}\+/, ""), type,
+          isEmbedded: Boolean(rawBuffer?.length), rawBuffer, extension
+        })
       }
-
+      setProgress(100)
       setFonts(Array.from(foundFonts.values()))
       if (foundFonts.size === 0) {
         toast.info("No text-based fonts found in this document.")
@@ -108,16 +83,8 @@ export function PdfFontExtractor() {
        return
     }
 
-    const blob = new Blob([font.rawBuffer as any], { type: "application/x-font-truetype" })
-    setResultUrl(blob)
-    
-    const a = document.createElement("a")
-    const tempUrl = URL.createObjectURL(blob)
-    a.href = tempUrl
-    const extension = font.type.toLowerCase().includes("type1") ? "pfb" : "ttf"
-    a.download = `${font.name.replace(/\s+/g, "_")}.${extension}`
-    a.click()
-    URL.revokeObjectURL(tempUrl)
+    downloadBlob(new Blob([new Uint8Array(font.rawBuffer)], { type: "application/octet-stream" }),
+      `${font.name.replace(/\s+/g, "_")}.${font.extension}`)
   }
 
   if (!file) {
@@ -163,7 +130,7 @@ export function PdfFontExtractor() {
                        </thead>
                        <tbody className="divide-y divide-white/5">
                           {fonts.map((font) => (
-                             <tr key={font.name} className="hover:bg-white/[0.02] transition-colors">
+                             <tr key={font.id} className="hover:bg-white/[0.02] transition-colors">
                                 <td className="px-6 py-4">
                                    <div className="font-bold text-white mb-1">{font.name}</div>
                                    <div className="text-[10px] font-mono text-muted-foreground">ID: {font.id}</div>

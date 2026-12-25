@@ -24,9 +24,10 @@ export async function runFFmpegJob({
   try {
     ffmpeg.on("progress", onProgressHandler)
     await ffmpeg.writeFile(inputName, await fetchFile(file))
-    await ffmpeg.exec(args)
+    if (await ffmpeg.exec(args) !== 0) throw new Error("Media conversion failed")
     const data = await ffmpeg.readFile(outputName)
-    return new Uint8Array((data as Uint8Array).buffer)
+    if (typeof data === "string" || !data.length) throw new Error("Empty media output")
+    return new Uint8Array(data)
   } finally {
     if (typeof (ffmpeg as any).off === "function") {
       ;(ffmpeg as any).off("progress", onProgressHandler)

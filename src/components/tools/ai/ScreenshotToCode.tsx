@@ -18,7 +18,7 @@ export function ScreenshotToCode() {
   const [code, setCode] = useState("")
   const { isCopied: copied, copy } = useCopyToClipboard()
   const [device, setDevice] = useState<"desktop" | "mobile">("desktop")
-  const activeProvider = useActiveProvider()
+  const activeProvider = useActiveProvider(true)
   const requestControllerRef = useRef<AbortController | null>(null)
 
   const handleDrop = (files: File[]) => {
@@ -135,7 +135,7 @@ export function ScreenshotToCode() {
               <div className="p-4 bg-white/[0.02] border border-white/5 rounded-2xl flex items-start gap-3">
                   <ShieldCheck className="w-4 h-4 text-emerald-500 shrink-0 mt-0.5" />
                   <p className="text-[10px] text-muted-foreground leading-relaxed">
-                     Claude uses Vision tokens to map typography, colors, and layout hierarchies. Direct browser call ensures your mockups stay private.
+                     Your selected AI provider receives this screenshot to reconstruct its layout.
                   </p>
               </div>
            </div>
@@ -165,7 +165,7 @@ export function ScreenshotToCode() {
                   "flex-1 glass-panel rounded-3xl overflow-hidden bg-white border-white/10 shadow-inner transition-all duration-700 mx-auto",
                   device === "desktop" ? "w-full" : "w-[375px]"
                 )}>
-                   <iframe 
+                   <iframe sandbox="allow-scripts"
                      title="Preview"
                      className="w-full h-[600px] border-none"
                      srcDoc={`

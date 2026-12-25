@@ -133,7 +133,7 @@ Your response must exactly match this JSON structure:
     return (
        <ToolUploadLayout 
         title="AI Resume Reviewer" 
-        description="Get an elite recruiter's actionable breakdown completely privately without uploading to third-party databases." 
+        description="Get feedback on your resume using AI."
         icon={Sparkles}
       >
          <AIProviderHint />
@@ -154,7 +154,7 @@ Your response must exactly match this JSON structure:
          <div className="glass-panel p-12 rounded-3xl text-center border-blue-500/20 shadow-[0_0_50px_rgba(59,130,246,0.05)] text-white flex flex-col items-center">
             <Sparkles className="w-12 h-12 text-blue-400 mb-6" />
             <h2 className="text-2xl font-black font-syne mb-2">Ready to Evaluate</h2>
-            <p className="text-muted-foreground mb-8 max-w-md">AI will read your resume locally and extract strategic insights across impact, syntax, and hiring frameworks.</p>
+            <p className="text-muted-foreground mb-8 max-w-md">Review sends extracted resume text to {activeProvider}.</p>
             <button 
               onClick={handleReview}
               className="py-4 px-8 bg-primary text-primary-foreground font-bold rounded-xl shadow-[0_0_25px_rgba(var(--primary),0.5)] transition-all transform hover:-translate-y-1 active:scale-95"

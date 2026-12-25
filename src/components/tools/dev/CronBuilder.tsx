@@ -17,8 +17,10 @@ export function CronBuilder() {
   }, [expression])
 
   useEffect(() => {
+    let cancelled = false
     const calculateRuns = async () => {
       if (!expression.trim()) {
+        setIsInitializing(false)
         setNextRuns([])
         setError(null)
         setDescription(null)
@@ -31,14 +33,8 @@ export function CronBuilder() {
           import("cronstrue")
         ])
         
-        // Robust module detection for different build targets
-        const cronParser = (cronParserModule as any).parseExpression ? (cronParserModule as any) : ((cronParserModule as any).default || cronParserModule);
-        const cronstrue = (cronstrueModule as any).toString ? (cronstrueModule as any) : ((cronstrueModule as any).default || cronstrueModule);
-        
-        if (typeof cronParser.parseExpression !== 'function') {
-           throw new Error("Parser engine not found. Please try a different expression or refresh.");
-        }
-
+        if (cancelled) return
+        const cronstrue = cronstrueModule.default
         // 1. Try to get human readable description
         try {
           const desc = cronstrue.toString(expression)
@@ -49,7 +45,7 @@ export function CronBuilder() {
         }
 
         // 2. Try to calculate next runs
-        const interval = cronParser.parseExpression(expression)
+        const interval = cronParserModule.CronExpressionParser.parse(expression)
         const runs = []
         for (let i = 0; i < 5; i++) {
           runs.push(interval.next().toDate())
@@ -63,12 +59,12 @@ export function CronBuilder() {
         setNextRuns([])
         setDescription(null)
       } finally {
-        setIsInitializing(false)
+        if (!cancelled) setIsInitializing(false)
       }
     }
 
     const timer = setTimeout(calculateRuns, 300)
-    return () => clearTimeout(timer)
+    return () => { cancelled = true; clearTimeout(timer) }
   }, [expression])
 
   const preSets = [
@@ -228,7 +224,7 @@ export function CronBuilder() {
                   <Info className="w-4 h-4 text-primary" />
                </div>
                <p className="text-[10px] text-muted-foreground leading-relaxed font-bold uppercase">
-                 CRON expressions are processed locally using high-precision parser engines. Supports standard crontab, Quartz (6 fields), and AWS formats.
+                 CRON expressions are processed locally using high-precision parser engines. Use five fields, or include seconds as a sixth field at the start.
                </p>
             </div>
          </div>

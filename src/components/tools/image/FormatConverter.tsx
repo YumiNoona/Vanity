@@ -285,7 +285,8 @@ showpage
       } catch (err) { console.error(`Failed on ${f.name}`, err) }
     }
     setIsBulkProcessing(false)
-    toast.success("Bulk conversion complete!")
+    if (results.length === bulkFiles.length) toast.success("Bulk conversion complete!")
+    else toast.error("Some files could not be converted.")
   }
 
   const handleDownload = () => {
@@ -453,8 +454,8 @@ showpage
                     {FORMATS.map(f => (
                       <button
                         key={f.id}
-                        onClick={() => !unsupportedFormats.has(f.id) && setTargetFormat(f.id)}
-                        disabled={unsupportedFormats.has(f.id)}
+                        onClick={() => { setTargetFormat(f.id); setBulkResults([]); setBulkProgress(0) }}
+                        disabled={isBulkProcessing || unsupportedFormats.has(f.id)}
                         className={cn(
                           "py-2 px-1 text-center text-xs font-bold rounded-xl transition-all",
                           unsupportedFormats.has(f.id) ? "opacity-30" : targetFormat === f.id ? "bg-cyan-500/20 text-cyan-400" : "bg-white/5 text-muted-foreground hover:bg-white/10 hover:text-white"

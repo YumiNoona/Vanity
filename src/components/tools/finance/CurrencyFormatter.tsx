@@ -29,19 +29,25 @@ export function CurrencyFormatter() {
   const { copy } = useCopyToClipboard()
 
   useEffect(() => {
-    fetchRates(baseCurrency)
+    const request = new AbortController()
+    fetchRates(baseCurrency, request.signal)
+    return () => request.abort()
   }, [baseCurrency])
 
-  const fetchRates = async (base: string) => {
+  const fetchRates = async (base: string, signal: AbortSignal) => {
+    setRates(null)
+    setLastUpdated(null)
     setIsLoading(true)
     try {
-      const res = await fetch(`https://open.er-api.com/v6/latest/${base}`)
+      const res = await fetch(`https://open.er-api.com/v6/latest/${base}`, { signal })
       if (!res.ok) throw new Error("Failed to fetch rates")
       const data = await res.json()
+      if (signal.aborted) return
+      if (!CURRENCIES.every(c => Number.isFinite(data.rates?.[c.code]) && data.rates[c.code] > 0)) throw new Error("Incomplete exchange rates")
       setRates(data.rates)
       setLastUpdated(new Date(data.time_last_update_unix * 1000).toLocaleString())
     } catch (err) {
-      console.error(err)
+      if (signal.aborted) return
       toast.error("Could not load live exchange rates. Using fallbacks.")
       // Hardcoded fallbacks relative to USD roughly
       const fallback: Record<string, number> = {
@@ -53,7 +59,7 @@ export function CurrencyFormatter() {
       }
       setRates(fallback)
     } finally {
-      setIsLoading(false)
+      if (!signal.aborted) setIsLoading(false)
     }
   }
 
@@ -64,7 +70,7 @@ export function CurrencyFormatter() {
   return (
     <ToolLayout
       title="Currency Converter"
-      description="Real-time exchange rates for the world's 12 most traded currencies."
+      description="Daily exchange rates for the world's 12 most traded currencies."
       icon={ArrowRightLeft}
       centered={true}
       maxWidth="max-w-6xl"
@@ -102,6 +108,7 @@ export function CurrencyFormatter() {
              </div>
            </div>
            
+           {rates && !lastUpdated && <p role="status" className="text-sm text-amber-400">Offline estimates using sample rates. Live rates are unavailable.</p>}
            {lastUpdated && (
              <div className="flex items-center gap-2 text-[10px] text-muted-foreground font-mono">
                <RefreshCw className={cn("w-3 h-3", isLoading && "animate-spin text-primary")} />
@@ -111,7 +118,7 @@ export function CurrencyFormatter() {
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
-           {CURRENCIES.filter(c => c.code !== baseCurrency).map((c, i) => {
+           {rates && CURRENCIES.filter(c => c.code !== baseCurrency).map((c, i) => {
              const rate = rates?.[c.code] || 0
              const converted = numericAmount * rate
              const formatted = new Intl.NumberFormat('en-US', { style: 'currency', currency: c.code }).format(converted)

@@ -14,6 +14,7 @@ export function RemoveBlankPages() {
   const [progress, setProgress] = useState(0)
   const { url: resultUrl, setUrl: setResultUrl, clear: clearResultUrl } = useObjectUrl()
 
+  const [failed, setFailed] = useState(false)
   const [removedCount, setRemovedCount] = useState(0)
 
   const handleDrop = async (files: File[]) => {
@@ -53,7 +54,9 @@ export function RemoveBlankPages() {
 
   const processPdf = useCallback(async (pdfFile: File) => {
     setIsProcessing(true)
+    setFailed(false)
     setProgress(0)
+    let task: import("pdfjs-dist").PDFDocumentLoadingTask | undefined
     setRemovedCount(0)
 
     try {
@@ -64,7 +67,8 @@ export function RemoveBlankPages() {
       const arrayBuffer = await pdfFile.arrayBuffer()
       
       // 1. Scan for blank pages using pdfjs-dist
-      const pdf = await pdfjs.getDocument({ data: arrayBuffer }).promise
+      task = pdfjs.getDocument({ data: arrayBuffer.slice(0) })
+      const pdf = await task.promise
       const blankPages: number[] = []
 
       for (let i = 1; i <= pdf.numPages; i++) {
@@ -75,6 +79,7 @@ export function RemoveBlankPages() {
       }
 
       // 2. Remove discovered pages using pdf-lib
+      if (blankPages.length === pdf.numPages) throw new Error("No nonblank pages")
       const pdfDoc = await PDFDocument.load(arrayBuffer)
       
       // Remove in reverse order to keep indices valid
@@ -94,9 +99,11 @@ export function RemoveBlankPages() {
         toast.info("No blank pages detected.")
       }
     } catch (error) {
+      setFailed(true)
       console.error(error)
       toast.error("Failed to process PDF.")
     } finally {
+      await task?.destroy().catch(() => undefined)
       setIsProcessing(false)
       setProgress(100)
     }
@@ -162,6 +169,12 @@ export function RemoveBlankPages() {
                        Start New
                      </button>
                    </div>
+                </div>
+              ) : failed ? (
+                <div role="alert" className="space-y-5">
+                  <p>Could not create a PDF. Check that the file opens and contains a nonblank page.</p>
+                  <button className="text-primary mr-4" onClick={() => processPdf(file)}>Retry</button>
+                  <button onClick={() => setFile(null)}>Choose another PDF</button>
                 </div>
               ) : null}
            </div>

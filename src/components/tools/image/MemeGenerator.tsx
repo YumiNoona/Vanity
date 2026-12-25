@@ -13,6 +13,7 @@ export function MemeGenerator() {
   const { validateFiles } = usePremium()
   const [file, setFile] = useState<File | null>(null)
   const [isProcessing, setIsProcessing] = useState(false)
+  const [ready, setReady] = useState(false)
   const [isLoadingMedia, setIsLoadingMedia] = useState(false)
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const fabricCanvas = useRef<any>(null)
@@ -22,6 +23,7 @@ export function MemeGenerator() {
   const jobIdRef = useRef(0)
 
   useEffect(() => {
+    unmountedRef.current = false
     return () => {
       unmountedRef.current = true
       if (animationFrameRef.current !== null) {
@@ -110,12 +112,14 @@ export function MemeGenerator() {
   }
 
   useEffect(() => {
+    let cancelled = false
+    setReady(false)
     if (sourceData && canvasRef.current) {
       const initFabric = async () => {
         const fabricModule = await import("fabric")
         const fabric: any = fabricModule.default || fabricModule;
         
-        if (unmountedRef.current) return
+        if (cancelled || unmountedRef.current) return
 
         // 1. Dispose previous canvas if it exists
         if (fabricCanvas.current) {
@@ -202,16 +206,16 @@ export function MemeGenerator() {
             animationFrameRef.current = requestAnimationFrame(renderLoop)
         }
         
-        setTimeout(async () => {
-           if (unmountedRef.current || !fabricCanvas.current) return;
-           await addMemeText("TOP TEXT", "top")
-           await addMemeText("BOTTOM TEXT", "bottom")
-        }, 100);
+        if (cancelled || fabricCanvas.current !== canvas) return
+        await addMemeText("TOP TEXT", "top")
+        await addMemeText("BOTTOM TEXT", "bottom")
+        if (!cancelled) setReady(true)
       }
       initFabric()
     }
 
     return () => {
+       cancelled = true
        if (fabricCanvas.current) {
           fabricCanvas.current.dispose()
           fabricCanvas.current = null
@@ -353,6 +357,7 @@ export function MemeGenerator() {
                  </h3>
                  
                  <button 
+                   disabled={!ready}
                    onClick={() => addMemeText("NEW TEXT")}
                    className="w-full py-5 bg-white/5 border border-dashed border-white/20 rounded-2xl flex flex-col items-center justify-center hover:bg-white/10 hover:border-primary/50 transition-all group"
                  >
@@ -375,7 +380,7 @@ export function MemeGenerator() {
               <div className="space-y-3">
                  <button 
                    onClick={handleDownload}
-                   disabled={isProcessing || isRecording || isLoadingMedia}
+                   disabled={!ready || isProcessing || isRecording || isLoadingMedia}
                    className="w-full py-5 bg-primary text-primary-foreground font-black uppercase tracking-widest text-xs rounded-2xl flex items-center justify-center gap-3 shadow-2xl shadow-primary/30 hover:scale-[1.02] active:scale-95 transition-all disabled:opacity-50"
                  >
                    {isProcessing || isRecording ? <Loader2 className="w-5 h-5 animate-spin" /> : <Download className="w-5 h-5" />}

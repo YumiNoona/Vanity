@@ -1,10 +1,29 @@
-import React, { useState } from "react"
+import { useState } from "react"
+import { NavLink, useLocation } from "react-router-dom"
+import { NameFormatter } from "./NameFormatter"
 import { Type, Copy, CheckCircle, Trash2 } from "lucide-react"
-import { ToolLayout, ToolUploadLayout } from "@/components/layout/ToolLayout"
+import { ToolLayout } from "@/components/layout/ToolLayout"
 import { useCopyToClipboard } from "@/hooks/useCopyToClipboard"
 
 export function StringCaseConverter() {
-  const [input, setInput] = useState("hello world, make this camelCase")
+  const names = useLocation().pathname.endsWith("/name-case")
+  const [input, setInput] = useState("")
+  return (
+    <ToolLayout title="Case Converter" description="Format identifiers and text, or correct capitalization in lists of names." icon={Type} centered maxWidth="max-w-6xl">
+      <nav aria-label="Case conversion" className="flex justify-center gap-2 mb-6">
+        {["string-case", "name-case"].map((mode, index) => (
+          <NavLink key={mode} to={`/tools/text/${mode}`}
+            className={({ isActive }) => `px-4 py-2 rounded-full text-sm font-semibold ${isActive ? "bg-primary text-primary-foreground" : "bg-white/5 text-muted-foreground"}`}>
+            {index ? "Names" : "Text and code"}
+          </NavLink>
+        ))}
+      </nav>
+      {names ? <NameFormatter input={input} setInput={setInput} /> : <TextCases input={input} setInput={setInput} />}
+    </ToolLayout>
+  )
+}
+
+function TextCases({ input, setInput }: { input: string; setInput: (value: string) => void }) {
   const { isCopied: copied, copy } = useCopyToClipboard()
 
   const handleCopy = (text: string, id: string) => {
@@ -19,7 +38,7 @@ export function StringCaseConverter() {
       .replace(/([a-z])([A-Z])/g, "$1 $2") // camelCase to spaces
       .replace(/_/g, " ") // snake to space
       .replace(/-/g, " ") // kebab to space
-      .replace(/[^\w\s]/g, "") // remove punctuation
+      .replace(/[^\p{L}\p{M}\p{N}\s]/gu, " ") // remove punctuation
       .trim()
     return normalized.split(/\s+/)
   }
@@ -70,13 +89,6 @@ export function StringCaseConverter() {
   ]
 
   return (
-    <ToolLayout 
-      title="String Case Converter" 
-      description="Convert text to camelCase, snake_case, PascalCase, and more simultaneously." 
-      icon={Type}
-      centered={true}
-      maxWidth="max-w-4xl"
-    >
       <div className="max-w-2xl mx-auto space-y-6">
 
       <div className="glass-panel p-6 sm:p-8 rounded-2xl mx-4 sm:mx-0 space-y-8">
@@ -122,6 +134,6 @@ export function StringCaseConverter() {
          </div>
       </div>
       </div>
-    </ToolLayout>
+
   )
 }

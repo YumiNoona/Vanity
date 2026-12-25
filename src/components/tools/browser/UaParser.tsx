@@ -33,7 +33,7 @@ export function UaParser() {
     if (str.includes("Macintosh") || str.includes("Mac OS")) os = "macOS"
     if (str.includes("Android")) os = "Android"
     if (str.includes("iPhone") || str.includes("iPad")) os = "iOS"
-    if (str.includes("Linux")) os = "Linux"
+    if (str.includes("Linux") && !str.includes("Android")) os = "Linux"
 
     // Device
     if (str.includes("Mobi")) device = "Mobile"

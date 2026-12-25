@@ -1,3 +1,4 @@
+import DOMPurify from "dompurify"
 import React, { useState, useEffect } from "react"
 import { Eye, Layout, Copy, CheckCircle, Download, BookOpen, Sparkles, Plus, Search } from "lucide-react"
 import { ToolLayout } from "@/components/layout/ToolLayout"
@@ -211,7 +212,7 @@ export function MarkdownPreview() {
   useEffect(() => {
     const parse = async () => {
       const result = await marked.parse(input)
-      setHtml(result)
+      setHtml(DOMPurify.sanitize(result, { USE_PROFILES: { html: true }, FORBID_TAGS: ["style", "form", "input", "button"], FORBID_ATTR: ["style"] }))
     }
     parse()
   }, [input])

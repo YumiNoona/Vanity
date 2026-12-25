@@ -46,12 +46,12 @@ export function IccStripper({ embedded = false }: { embedded?: boolean }) {
     }
   }, [processImage])
 
-  const handleProcess = useCallback(async (files: File[]) => {
+  const handleProcess = useCallback(async (files: File[], mode = processMode) => {
     if (files.length === 0) return
     if (!validateFiles(files)) return
     setError(null)
 
-    if (processMode === 'view') {
+    if (mode === 'view') {
       const uploadedFile = files[0]
       setFile(uploadedFile)
       
@@ -86,12 +86,13 @@ export function IccStripper({ embedded = false }: { embedded?: boolean }) {
       return
     }
 
-    if (processMode === 'remove') {
+    if (mode === 'remove') {
       const uploadedFile = files[0]
       setFile(uploadedFile)
       
       try {
         const blob = await runStrip(uploadedFile)
+        if (!blob.size) throw new Error("Empty image")
         setResultBlob(blob)
         toast.success("ICC Profile removed!")
       } catch (error) {
@@ -103,7 +104,7 @@ export function IccStripper({ embedded = false }: { embedded?: boolean }) {
 
   const handleDownload = () => {
     if (!resultBlob) return
-    downloadBlob(resultBlob, `srgb-${file?.name || 'image.jpg'}`)
+    downloadBlob(resultBlob, `srgb-${file?.name.replace(/\.[^.]+$/, '') || 'image'}.jpg`)
   }
 
   const handleBack = () => {
@@ -130,7 +131,7 @@ export function IccStripper({ embedded = false }: { embedded?: boolean }) {
 
         <div className="max-w-2xl mx-auto space-y-6">
           <DropZone 
-            onDrop={handleProcess} 
+            onDrop={files => handleProcess(files)}
             accept={{ "image/*": [] }} 
             label={
               processMode === 'view' ? "Drop image to read ICC profile" :
@@ -179,7 +180,7 @@ export function IccStripper({ embedded = false }: { embedded?: boolean }) {
               )}
 
               <button 
-                onClick={() => { setProcessMode('remove'); handleProcess([file!]) }}
+                onClick={() => { setProcessMode('remove'); handleProcess([file!], 'remove') }}
                 className="w-full py-5 bg-white/5 hover:bg-white/10 text-white font-black uppercase tracking-widest rounded-2xl transition-all border border-white/5 flex items-center justify-center gap-3"
               >
                 <RefreshCw className="w-5 h-5" /> Strip Profile Now
@@ -189,7 +190,7 @@ export function IccStripper({ embedded = false }: { embedded?: boolean }) {
       ) : (
         <div className="space-y-8 max-w-2xl mx-auto">
           <div className="glass-panel p-12 rounded-3xl flex flex-col items-center justify-center min-h-[400px] bg-white/[0.02] border-white/5 relative overflow-hidden">
-            {isProcessing ? (
+            {isProcessing || (!resultBlob && !error) ? (
               <div className="flex flex-col items-center text-center space-y-6">
                  <RefreshCw className="w-16 h-16 text-primary animate-spin" />
                  <h2 className="text-xl font-black uppercase tracking-widest">Normalizing Colors...</h2>
